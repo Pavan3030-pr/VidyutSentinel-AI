@@ -76,3 +76,16 @@ class ValidationTests(unittest.TestCase):
             self.assertEqual(len({x["asset_id"] for x in data["ranking"]}),329)
             self.assertEqual(len(client.get("/demo/ranking").json()["ranking"]),20)
             self.assertEqual(data["model_status"],"fitted_snapshot")
+
+    def test_paired_gain_and_no_events(self):
+        a,b = dict(asset_id="A"),dict(asset_id="B")
+        snap=dict(candidate_baselines={"loading":[b,a]},candidate_ranking=[a,b])
+        with TemporaryDirectory() as d:
+            path=Path(d)/"labels.csv"
+            path.write_text(HEADER+A+B)
+            result=evaluate(snap,path,CUTOFF,k=1)
+            self.assertEqual(result["hybrid_minus_baseline"]["loading"]["hits"],1)
+            path.write_text(HEADER+A.replace(",1,1",",0,1")+B)
+            result=evaluate(snap,path,CUTOFF,k=1)
+            self.assertEqual(result["status"],"no_breakdowns")
+            self.assertIsNone(result["hybrid_minus_baseline"]["loading"]["recall"])

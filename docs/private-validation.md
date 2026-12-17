@@ -1,0 +1,30 @@
+# Private validation
+
+Use a team-controlled computer. Keep files, reports, mappings and temporary data outside Git, cloud sync and AI tools. Only synthetic data belongs in CI. No organizer schema or breakdown accuracy has been verified by the automated tests.
+
+## Inputs
+
+Run the offline CLI from ml-service after installing requirements.txt. Use a private directory for all file arguments. Paths below are illustrative.
+
+    python -m app.rank_local --master ~/private/assets.xlsx --loading ~/private/readings.csv --candidates ~/private/assets.xlsx --mapping ~/private/map.json --output ~/private/run.json
+
+Supply values-only XLSX or UTF-8 CSV with a single header row. Preserve identifiers as text including leading zeros. Use ISO calendar dates or Excel dates at midnight. Empty peaks remain unknown. Zero is measured. Default units are kVA. Supply the documented source unit for each file. Do not substitute power in kW or percentages. Confirm units and dates against the source documentation before interpreting results.
+
+Example private mapping with fictional headers
+
+    {
+      "master": {"sheet":"Inventory","columns":{"asset_id":"Code","rated_kva":"Size"},"unit":"MVA"},
+      "loading": {"columns":{"asset_id":"Code","observed_on":"Day","peak_kva":"Peak"},"unit":"VA"},
+      "candidates": {"sheet":"Selection","columns":{"asset_id":"Code"}}
+    }
+
+Unmapped fields use their canonical names. Select sheets explicitly in multi-sheet workbooks. Formulas and error cells require a values-only export. Conversion uses a private temporary directory beside the report, removed on normal completion or handled failure.
+
+## Acceptance checks
+
+1. Confirm the configured 1,151 assets, 329 distinct candidates and May 31, 2026 cutoff against the permitted brief. Investigate unmatched observations and missing coverage. A passing count alone cannot confirm identity or units.
+2. Optional --notes accepts notification_id, observed_on, event_type and work_note. Only fleet counts are used. No inferred asset links.
+3. Freeze scoring choices before evaluation. Optional --outcomes requires asset_id, window_start, window_end, breakdown and link_verified. Provide one row per candidate for the same future period. Set link_verified to 1 only after independent authorized verification. Breakdown must be 0 or 1. Missing follow-up cannot be treated as 0.
+4. Compare hits, precision, recall and NDCG at 20 inspections. Positive differences favor the hybrid. A single window cannot demonstrate generalization. If outcomes are withheld, keep evaluation unavailable. Varying the anomaly weight tests ranking stability only.
+
+The demo API serves generated examples. Its model_ready flag stays false for utility deployment. ChatGPT assisted with source code, tests and documentation. No organizer data was supplied for this work.

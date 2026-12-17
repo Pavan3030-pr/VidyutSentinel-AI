@@ -24,4 +24,4 @@ Only synthetic fixtures and generic source code belong in this repository. Keep 
 
 ## Status
 
-Core ranking implemented; real-data compatibility, independent labels, business impact, application integration and deployment remain pending.
+[Offline CSV and Excel validation](docs/private-validation.md) supports private mappings, aggregate note review and paired baseline evaluation. Official compatibility, predictive accuracy and field impact are unverified.

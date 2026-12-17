@@ -39,9 +39,11 @@ def ingest(master_path, loading_path, cutoff):
         if pair in seen:
             raise ValueError("Duplicate asset-date observation")
         seen.add(pair)
-        peak = number(row["peak_kva"])
+        peak = number(row["peak_kva"]) if row["peak_kva"].strip() else None
         if key not in assets:
             unmatched += 1
+            continue
+        if peak is None:
             continue
         previous = assets[key]["peak_kva"]
         assets[key]["peak_kva"] = peak if previous is None else max(previous, peak)

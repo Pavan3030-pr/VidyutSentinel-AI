@@ -40,7 +40,13 @@ def evaluate(snapshot, path, cutoff, k=20):
     ranks = dict(snapshot["candidate_baselines"], hybrid=snapshot["candidate_ranking"])
     scores = {name: metrics([x["asset_id"] for x in rows], labels, k)
               for name, rows in ranks.items()}
-    return {"status": "evaluated" if sum(labels.values()) else "no_breakdowns",
+    deltas = {}
+    for name, baseline in scores.items():
+        if name == "hybrid":
+            continue
+        deltas[name] = {key: None if baseline[key] is None else scores["hybrid"][key]-baseline[key]
+                        for key in ("hits","precision","recall","ndcg")}
+    return {"hybrid_minus_baseline": deltas, "status": "evaluated" if sum(labels.values()) else "no_breakdowns",
             "window": [x.isoformat() for x in windows.pop()], "k": k, "scores": scores}
 
 
