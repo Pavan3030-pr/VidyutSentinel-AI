@@ -17,3 +17,18 @@ jobs:
         working-directory: ml-service
       - run: python -m unittest discover -s tests -v
         working-directory: ml-service
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - run: mvn -B -ntp verify
+        working-directory: backend
+      - name: Exercise packaged API against live synthetic ML
+        run: |
+          (cd ml-service && exec python -m uvicorn app.main:app --host 127.0.0.1 --port 8000) &
+          ml=$!
+          java -jar backend/target/inspection-api-1.0.0.jar &
+          api=$!
+          trap 'kill "$api" "$ml" || true' EXIT
+          python backend/smoke.py
