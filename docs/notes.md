@@ -1,0 +1,5 @@
+# M6 — maintenance-note intelligence
+
+Canonical local CSV: notification_id, observed_on (ISO date), event_type (preventive / corrective / breakdown), work_note. Map these only after checking official local headers and grain. Notification IDs are not asset IDs. Never infer a crosswalk, use note claims as labels on master transformers, or upload notes/derived records.
+
+The transparent lexicon counts distinct category mentions per event with a conservative negation/ambiguity flag. Text mentions, including inspection or replacement wording, are not confirmed failure causes. English-only terminology and negation handling are incomplete and must be assessed locally on permitted notes. No external LLM or API is used. Counts are event counts, not asset failure rates. Train-period and validation-period analysis remain separate; supplied cutoffs reject future rows. Outputs are local aggregate summaries only, to be reviewed for confidentiality before sharing. No asset-level score receives these unlinked notes.
