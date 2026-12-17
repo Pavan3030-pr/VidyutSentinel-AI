@@ -5,17 +5,21 @@ from .ingestion import read_rows
 from .baselines import rank_scores
 
 
-def metrics(order, labels, k):
+def metrics(order, labels, k, *, unknown=frozenset()):
     if k <= 0 or len(order) != len(set(order)) or set(order) != set(labels):
         raise ValueError("Ranking must cover exactly the evaluation cohort")
     if any(v not in (0, 1) for v in labels.values()):
         raise ValueError("Binary outcomes required")
-    top = order[:k]
+    if not unknown.issubset(labels):
+        raise ValueError("Unknown IDs must belong to the evaluation cohort")
+    top = [key for key in order if key not in unknown][:k]
     positives = sum(labels.values())
     hits = sum(labels[i] for i in top)
     dcg = sum(labels[key] / log2(i+2) for i, key in enumerate(top))
-    ideal = sum(1 / log2(i+2) for i in range(min(len(top), positives)))
+    ideal = sum(1 / log2(i+2) for i in range(min(k, positives)))
     return dict(inspected=len(top), positives=positives, hits=hits,
+                unscored=len(unknown), unscored_positives=sum(labels[i] for i in unknown),
+                unfilled_slots=k-len(top),
                 precision=hits/len(top) if top else None,
                 recall=hits/positives if positives else None,
                 ndcg=dcg/ideal if ideal else None)
@@ -38,15 +42,27 @@ def evaluate(snapshot, path, cutoff, k=20):
     if len(windows) != 1:
         raise ValueError("Require one common outcome window")
     ranks = dict(snapshot["candidate_baselines"], hybrid=snapshot["candidate_ranking"])
-    scores = {name: metrics([x["asset_id"] for x in rows], labels, k)
-              for name, rows in ranks.items()}
+    unknown = {row["asset_id"] for row in ranks["hybrid"]
+               if row.get("evidence_status") == "unknown"}
+    budgets = sorted({5, 10, 20, 50, k})
+    by_budget = {
+        str(budget): {
+            name: metrics([x["asset_id"] for x in rows], labels, budget, unknown=unknown)
+            for name, rows in ranks.items()
+        }
+        for budget in budgets
+    }
+    scores = by_budget[str(k)]
     deltas = {}
     for name, baseline in scores.items():
         if name == "hybrid":
             continue
         deltas[name] = {key: None if baseline[key] is None else scores["hybrid"][key]-baseline[key]
                         for key in ("hits","precision","recall","ndcg")}
-    return {"hybrid_minus_baseline": deltas, "status": "evaluated" if sum(labels.values()) else "no_breakdowns",
+    status = "evaluated" if sum(labels.values()) else "no_breakdowns"
+    if len(unknown) == len(labels):
+        status = "no_scored_candidates"
+    return {"hybrid_minus_baseline": deltas, "status": status, "by_budget": by_budget,
             "window": [x.isoformat() for x in windows.pop()], "k": k, "scores": scores}
 
 
@@ -55,6 +71,7 @@ def sensitivity(snapshot, k=20):
     rows = snapshot["candidate_ranking"]
     if k <= 0:
         raise ValueError("Positive budget required")
+    rows = [row for row in rows if row["engineering_score"] is not None]
     reference = {r["asset_id"] for r in rows[:k]}
     result = {}
     for weight in (0, .075, .15, .30):
@@ -67,4 +84,4 @@ def sensitivity(snapshot, k=20):
                                "max_rank_change": max((abs(a["rank"]-b["rank"]) for a,b in
                                    zip(sorted(rows,key=lambda x:x["asset_id"]),
                                        sorted(order,key=lambda x:x["asset_id"]))),default=0)}
-    return {"budget": k, "anomaly_weights": result}
+    return {"budget": k, "selected": len(reference), "anomaly_weights": result}

@@ -28,3 +28,9 @@ Unmapped fields use their canonical names. Select sheets explicitly in multi-she
 4. Compare hits, precision, recall and NDCG at 20 inspections. Positive differences favor the hybrid. A single window cannot demonstrate generalization. If outcomes are withheld, keep evaluation unavailable. Varying the anomaly weight tests ranking stability only.
 
 The demo API serves generated examples. Its model_ready flag stays false for utility deployment. ChatGPT assisted with source code, tests and documentation. No organizer data was supplied for this work.
+
+## Inspection coverage and missing evidence
+
+The evaluation reports results at 5, 10, 20 and 50 slots plus any custom evaluation budget. The default primary comparison stays at 20. Choose the primary budget before looking at outcomes.
+
+All methods exclude candidates with unknown loading from inspection selections. Their verified failures remain in the recall denominator and the ideal NDCG ranking. Precision uses the actual number selected and is undefined when no candidates are scored. Review unfilled slots and unscored positives alongside the metrics. The data collection queue remains separate from the inspection list. These are retrospective comparisons, with no claim of avoided failures.

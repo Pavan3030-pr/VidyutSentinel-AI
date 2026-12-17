@@ -89,3 +89,45 @@ class ValidationTests(unittest.TestCase):
             result=evaluate(snap,path,CUTOFF,k=1)
             self.assertEqual(result["status"],"no_breakdowns")
             self.assertIsNone(result["hybrid_minus_baseline"]["loading"]["recall"])
+
+    def test_unscored_failure_cannot_be_a_hit(self):
+        result = metrics(["A","B"], {"A":0,"B":1}, 20, unknown={"B"})
+        self.assertEqual(result["hits"],0)
+        self.assertEqual(result["unscored_positives"],1)
+        self.assertEqual(result["inspected"],1)
+        self.assertEqual(result["unfilled_slots"],19)
+        self.assertEqual(result["recall"],0)
+
+    def test_missing_positive_stays_in_ideal_ranking(self):
+        result = metrics(["A","B"], {"A":1,"B":1}, 2, unknown={"B"})
+        self.assertAlmostEqual(result["ndcg"],.6131471928)
+        self.assertEqual(result["recall"],.5)
+        self.assertEqual(result["precision"],1)
+
+    def test_no_evidence_no_inspections(self):
+        snap=rank_snapshot(build_features([
+            dict(asset_id=x,rated_kva=100,peak_kva=None) for x in "AB"]))
+        with TemporaryDirectory() as d:
+            path=Path(d)/"labels.csv"
+            path.write_text(HEADER+A+B)
+            result=evaluate(snap,path,CUTOFF)
+        self.assertEqual(result["status"],"no_scored_candidates")
+        self.assertEqual(sensitivity(snap)["selected"],0)
+        for scores in result["by_budget"].values():
+            for score in scores.values():
+                self.assertEqual(score["hits"],0)
+                self.assertIsNone(score["precision"])
+
+    def test_budget_curve_excludes_unknown_for_every_method(self):
+        snap=rank_snapshot(build_features([
+            dict(asset_id=x,rated_kva=100,peak_kva=90 if x=="B" else None)
+            for x in "AB"]))
+        with TemporaryDirectory() as d:
+            path=Path(d)/"labels.csv"
+            path.write_text(HEADER+A+B)
+            result=evaluate(snap,path,CUTOFF,k=1)
+        self.assertEqual(set(result["by_budget"]),{"1","5","10","20","50"})
+        for scores in result["by_budget"].values():
+            for score in scores.values():
+                self.assertEqual(score["inspected"],1)
+                self.assertEqual(score["hits"],0)
