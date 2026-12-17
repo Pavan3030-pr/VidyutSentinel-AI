@@ -17,7 +17,27 @@ FIELDS = {
 }
 
 
-def rows(path, sheet):
+def rows(path, sheet, requested):
+    if path.suffix.lower() == ".parquet":
+        if sheet:
+            raise ValueError("Sheet requires XLSX")
+        import pyarrow.parquet as pq
+        with pq.ParquetFile(path) as source:
+            names = source.schema_arrow.names
+            if (len(names) != len(set(names)) or len(set(requested)) != len(requested)
+                    or not set(requested).issubset(names)):
+                raise ValueError("Missing or ambiguous Parquet columns")
+            yield requested
+            for batch in source.iter_batches(batch_size=4096, columns=requested):
+                if batch.schema.names != requested:
+                    raise ValueError("Unexpected projection")
+                for row in zip(*(column.to_pylist() for column in batch.columns)):
+                    if any(isinstance(v, (bytes, list, dict, tuple)) for v in row):
+                        raise ValueError("Flat scalar fields required")
+                    if all(v is None or v == "" for v in row):
+                        raise ValueError("Empty Parquet record")
+                    yield row
+        return
     if path.suffix.lower() == ".xlsx":
         from openpyxl import load_workbook
         book = load_workbook(path, read_only=True, data_only=False, keep_links=False)
@@ -47,7 +67,7 @@ def convert(name, path, dest, spec):
     unit = spec.get("unit", "kVA")
     if unit not in ("kVA", "VA", "MVA") or ("unit" in spec and name not in ("master","loading")):
         raise ValueError("Explicit apparent power units required")
-    source = rows(path, spec.get("sheet"))
+    source = rows(path, spec.get("sheet"), [columns.get(k,k) for k in fields])
     header = next(source, [])
     if any(not isinstance(h,str) or not h.strip() for h in header) or len(set(header)) != len(header):
         raise ValueError("Invalid headers")

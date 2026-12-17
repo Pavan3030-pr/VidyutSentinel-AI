@@ -24,7 +24,7 @@ Only synthetic fixtures and generic source code belong in this repository. Keep 
 
 ## Status
 
-[Offline CSV and Excel validation](docs/private-validation.md) supports private mappings, aggregate note review and paired baseline evaluation. Official compatibility, predictive accuracy and field impact are unverified.
+[Offline Parquet, CSV and Excel validation](docs/private-validation.md) supports private mappings, aggregate note review and paired baseline evaluation. Official compatibility, predictive accuracy and field impact are unverified.
 
 ## Inspection workflow
 
