@@ -34,3 +34,9 @@ The demo API serves generated examples. Its model_ready flag stays false for uti
 The evaluation reports results at 5, 10, 20 and 50 slots plus any custom evaluation budget. The default primary comparison stays at 20. Choose the primary budget before looking at outcomes.
 
 All methods exclude candidates with unknown loading from inspection selections. Their verified failures remain in the recall denominator and the ideal NDCG ranking. Precision uses the actual number selected and is undefined when no candidates are scored. Review unfilled slots and unscored positives alongside the metrics. The data collection queue remains separate from the inspection list. These are retrospective comparisons, with no claim of avoided failures.
+
+## Traceability and sensitivity
+
+The private report records SHA-256 fingerprints of normalized input files and the scikit-learn version. Keep fingerprints private with the report. The review flag identifies unmatched observations, blank readings, candidate coverage gaps and candidates whose last usable reading is older than 30 days. This threshold is an engineering review choice. Historical peaks remain in the ranking.
+
+Eight seeded scenarios independently vary each observed peak by up to five percent and recompute peer features and anomaly scores. The report shows how frequently each original top-20 candidate stays selected and the maximum number replaced. These are stress assumptions. They do not establish instrument accuracy, failure probability or field performance. With no scored candidates the report omits any stability estimate.

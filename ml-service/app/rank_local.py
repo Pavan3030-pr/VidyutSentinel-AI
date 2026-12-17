@@ -1,6 +1,7 @@
 """Offline canonical-input runner. Output stays outside repository, no row logging."""
 import argparse,json,os,csv,zipfile
 from .sources import prepared
+from .evidence import provenance, quality, stability
 from .notes import analyze_notes
 from .validation import evaluate, sensitivity
 from datetime import date
@@ -34,7 +35,11 @@ def _run(master, loading, candidates, output, expected_count, expected_assets, n
     if expected_assets is not None and len(data["features"]) != expected_assets:
         raise ValueError("Unexpected master size")
     ranking=rank_snapshot(data["features"],ids,expected_count)
-    report = {"cutoff":data["cutoff"], "audit":data["audit"], "ranking":ranking,
+    sources = dict(master=master,loading=loading,candidates=candidates,notes=notes,outcomes=outcomes)
+    report = {"provenance":provenance({k:v for k,v in sources.items() if v is not None}),
+              "quality":quality(loading,data["features"],ids,CUTOFF),
+              "stability":stability(data["features"],ids,ranking),
+              "cutoff":data["cutoff"], "audit":data["audit"], "ranking":ranking,
               "sensitivity":sensitivity(ranking),
               "evaluation":evaluate(ranking, outside_repository(outcomes) if outcomes else None, CUTOFF),
               "fleet_notes":analyze_notes(outside_repository(notes), CUTOFF) if notes else None}
