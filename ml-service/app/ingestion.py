@@ -6,12 +6,12 @@ from math import isfinite
 
 def read_rows(path, required):
     with Path(path).open(encoding="utf-8-sig", newline="") as f:
-        reader = csv.DictReader(f)
+        reader = csv.DictReader(f, strict=True)
         headers = reader.fieldnames or []
-        if len(headers) != len(set(headers)) or not set(required).issubset(headers):
+        if any(not h.strip() for h in headers) or len(headers) != len(set(headers)) or not set(required).issubset(headers):
             raise ValueError("Invalid schema")
         for row in reader:
-            if None in row or any(row[k] is None for k in required):
+            if None in row or any(row[k] is None for k in headers):
                 raise ValueError("Malformed row")
             yield row
 
