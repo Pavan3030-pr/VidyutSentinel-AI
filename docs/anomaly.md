@@ -1,0 +1,5 @@
+# M7 — unsupervised anomaly model
+
+Fit a deterministic Isolation Forest (128 estimators, seed 42, single CPU worker) on observed normalized loading values from the same pre-cutoff master snapshot. Candidate selection is downstream of fitting, so the reference population is the master, not only the candidates. The empirical midrank percentile is a relative anomaly score (both high and low extremes can be anomalous), not a breakdown probability. Insufficient reference data (fewer than 20 observations), uniform loads, or constant fitted scores produce null anomaly scores and explicit status. Missing loading is never imputed into the model. The minimum size and model parameters are provisional, not tuned to hidden labels.
+
+Fitting this snapshot is unsupervised and transductive. No performance claim on future failures is supported until independent labels exist. Synthetic tests verify behavior and reproducibility, not real utility accuracy. Run locally on permitted data; never commit fitted models or real scores. The canonical loading snapshot must be dated and unit-verified before ingestion.
