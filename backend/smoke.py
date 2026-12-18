@@ -31,9 +31,12 @@ assert get("transformers/"+rows[0]["asset_id"])["asset"]==rows[0]
 get("transformers/missing",404)
 get("inspection-plan?budget=bad",400)
 get("inspection-plan?budget=330",400)
-for k in (1,5,10,20,50,329):
+from audit_demo import check
+for result in check(rows):
+    k=result["slots"]
     plan=get("inspection-plan?budget="+str(k))
+    assert sum(r["loading_score"]>1 for r in plan["selected"])==result["above_rating"]
     assert plan["selected"]==rows[:min(k,300)]
     assert plan["unfilled"]==max(0,k-300)
     assert all(a["hybrid_score"] is not None for a in plan["selected"])
-print("Verified Spring to FastAPI integration, 329 candidates, six budgets and error responses")
+print("Verified Spring to FastAPI integration, 329 candidates, independent score check, seven budgets and error responses")

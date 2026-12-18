@@ -1,8 +1,29 @@
 # VidyutSentinel AI
 
- 
-[Open the synthetic planner](https://vidyutsentinel.vercel.app/) · [Technical note](docs/technical-note.md)
-Plan transformer inspections within a fixed capacity. Review peak loading, see how anomaly scores affect priority, separate missing readings and print a shortlist for an engineer.
+**Transformer inspection planning for distribution utilities**  
+VidyutVanguard · Odisha Energy Innovation Hackathon 2027 · Problem 4
+
+[Live demo](https://vidyutsentinel.vercel.app/) · [Open the planner](https://vidyutsentinel.vercel.app/planner.html) · [Results and six screenshots](docs/demo-results.md) · [Technical note](docs/technical-note.md) · [Test runs](https://github.com/Pavan3030-pr/VidyutSentinel-AI/actions)
+
+A supervisor has two crews and 20 inspection slots. Which units should they visit, what evidence supports each choice, and which units still need readings? VidyutSentinel ranks the available evidence and prepares a reviewable schedule.
+
+![VidyutSentinel inspection planner with a ranked queue and a score explanation](docs/screenshots/planner.png)
+
+## What we checked
+
+| Synthetic demo | Result |
+| --- | --- |
+| Candidate order | All 329 positions matched an independent recalculation |
+| Evidence coverage | 300 scored and 29 held for data review |
+| Top 20 | 18 also selected without the anomaly adjustment |
+| Field plan | Two days with two crews making five visits each per day |
+| Illustrative cost | ₹12,000 per round at ₹600 per visit |
+
+These checks establish software behavior on generated data. No utility failure accuracy or savings are claimed. [See assumptions, seven inspection budgets and reproduction steps](docs/demo-results.md).
+
+| Compare the shortlist | Review assignments |
+| --- | --- |
+| [![Comparison](docs/screenshots/comparison.png)](docs/screenshots/comparison.png) | [![Crew preview](docs/screenshots/crews.png)](docs/screenshots/crews.png) |
 
 ## First visit
 

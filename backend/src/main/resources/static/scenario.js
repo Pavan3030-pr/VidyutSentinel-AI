@@ -39,6 +39,9 @@ const assumptions=[
 ];
 const scenario=Object.fromEntries(assumptions.map(([k,,v])=>[k,v]));
 const rupees=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(n);
+function minimumRate(value){
+  return (Math.ceil(value*100-1e-10)/100).toFixed(2);
+}
 function business(){
   const count=Math.min(budget,scored.length);
   popup('Pilot economics',`<p>Illustrative assumptions for ${count} visits per round. Replace with local costs. Avoided events are hypothetical and independent of the priority scores.</p>
@@ -61,7 +64,7 @@ function business(){
     ${stat('Three-year ROI',m.roi===null?'Undefined':pct(m.roi))}
     ${stat('Annual IRR',m.irr===null?'Undefined':pct(m.irr))}
     ${stat('Simple payback',m.payback===null||m.payback>3?'Beyond horizon':m.payback.toFixed(2)+' years')}</div>
-    <p>${m.threshold===null||m.threshold>100?'No feasible break-even under these inputs.':'To recover all undiscounted costs in three years, prevent '+m.threshold.toFixed(2)+' events per 100 visits.'} Flat year-end flows, no residual value. ROI divides net gain by all costs.</p>`;
+    <p>${m.threshold===null||m.threshold>100?'No feasible break-even under these inputs.':'To recover all undiscounted costs in three years, prevent at least '+minimumRate(m.threshold)+' events per 100 visits.'} Flat year-end flows, no residual value. ROI divides net gain by all costs.</p>`;
   }
   $('restore').onclick=()=>{for(const [k,,v] of assumptions)$('s-'+k).value=v;calculate();};
   $('content').querySelector('.fields').oninput=calculate;
@@ -94,7 +97,7 @@ function planCsv(table){
   }
   return table.map(row=>row.map(quote).join(',')).join('\r\n')+'\r\n';
 }
-if(typeof module!=='undefined')module.exports={model,schedule,planCsv,compareSelection};
+if(typeof module!=='undefined')module.exports={model,schedule,planCsv,compareSelection,minimumRate};
 
 // Neither ranking is allowed to spend slots on missing evidence.
 function compareSelection(rows,limit){

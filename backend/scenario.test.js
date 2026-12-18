@@ -41,3 +41,23 @@ test('comparison shows exact swaps, base ties, unused capacity and unknowns',()=
   assert.equal(compareSelection(rows,4).next,undefined);
   assert.deepEqual(compareSelection([],20).selected,[]);
 });
+
+test('minimum displayed prevention rate actually covers all three years',()=>{
+  const {minimumRate}=require('./src/main/resources/static/scenario.js');
+  const params={...sample,integration:120000,training:30000,rounds:12,cost:600,support:48000,loss:80000,yield:1,discount:10};
+  const m=model(params,20);
+  assert.equal(m.npv,-150000);
+  assert.equal(minimumRate(m.threshold),'1.27');
+  assert.equal(minimumRate(1.1),'1.10');
+  assert.ok(model({...params,yield:1.26},20).roi<0);
+  assert.ok(model({...params,yield:1.27},20).roi>=0);
+});
+
+test('all supported inspection budgets fit crew and daily limits',()=>{
+  for(let n=1;n<=329;n++)for(const [c,v] of [[1,1],[2,5],[3,4],[30,24]]){
+    const plan=schedule(n,c,v);
+    assert.equal(plan.at(-1).day,Math.ceil(n/(c*v)));
+    assert.equal(new Set(plan.map(x=>[x.day,x.crew,x.visit].join('/'))).size,n);
+    assert.ok(plan.every(x=>x.visit>=1&&x.visit<=v&&x.crew>=1&&x.crew<=c));
+  }
+});
