@@ -67,13 +67,23 @@ function business(){
   $('content').querySelector('.fields').oninput=calculate;
   calculate();
 }
+function historyChecks(folds){
+  if(!folds?.length)return '<h3>History check unavailable</h3><p>No qualifying 30-day training window with over 20 known units and a repeat notification.</p>';
+  return '<h3>Repeat notifications · top 20</h3><p>How many of the 20 selected units had another notification in the next 30 days? Each method uses only earlier training history. Higher counts mean more repeat notifications found. This does not measure failures.</p>'+
+    folds.map(f=>`<div class="result"><strong>${esc(f.start)} to ${esc(f.end)}</strong>
+      <p>${f.active} of ${f.eligible} previously known units had another notification.</p>
+      <div class="line spread"><span>Most recent first</span><b>${f.recent} / 20</b></div>
+      <div class="line spread"><span>Weighted history</span><b>${f.weighted} / 20</b></div>
+      <div class="line spread"><span>${f.model==='fitted_snapshot'?'With anomaly adjustment':'No model fitted'}</span><b>${f.hybrid} / 20</b></div></div>`).join('')+
+    '<p>Up to three windows. Periods without repeat records or with 20 or fewer known units are omitted. No loading or validation records are used.</p>';
+}
 function historyView(){
   const notes=data.fleet_notes;
   const evidence=notes?`<p>${notes.notifications} notifications · ${notes.missing_notes} missing notes</p>
     <div class="result">${Object.entries(notes.event_counts).map(([k,v])=>`<div class="line spread"><span>${esc(k)}</span><b>${v}</b></div>`).join('')}</div>
     <h3>Recurring work-note mentions</h3>${Object.entries(notes.keyword_mentions).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="line spread"><span>${esc(k.replaceAll('_',' '))}</span><b>${v}</b></div>`).join('')||'<p>No positive mentions.</p>'}
     <p>Negated and ambiguous mentions are excluded. Mentions can overlap and do not confirm faults.</p>`:'<p>No maintenance history loaded. The current ranking uses peak loading and same-rating peers.</p>';
-  popup('Maintenance history',`<p>${$('mode').textContent} · Fleet-level review</p>${evidence}<hr>
+  popup('Maintenance history',`<p>${$('mode').textContent} · Fleet-level review</p>${data.history_mode?historyChecks(data.replay)+'<hr>':''}${evidence}<hr>
     <h3>Before dispatch</h3><p>Check the work order history and latest reading against the correct asset. Fleet-wide events cannot be attributed to individual transformers without verified links.</p>`);
 }
 if(typeof module!=='undefined')module.exports={model,schedule};

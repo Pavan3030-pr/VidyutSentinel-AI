@@ -12,6 +12,7 @@ from sklearn.ensemble import IsolationForest
 from .baselines import rank_scores
 from .notes import mention_status
 from .rank_local import CUTOFF
+from .replay import replay
 
 def day(value):
     if isinstance(value, datetime):
@@ -169,6 +170,7 @@ def prepare(paths):
                     loads[key]=max(loads.get(key,0),p/k)
     ranked,status=score(ids,events,loads,cutoff)
     return dict(data_mode="private",history_mode=True,model_status=status,cutoff=cutoff.isoformat(),
+                replay=replay(events,cutoff,score),
                 ranking=ranked,excluded_future=excluded,linked_loads=len(loads),
                 fleet_loading_keys=len(fleet),fleet_above=sum(x>1 for x in fleet.values()),
                 evaluation={"status":"unavailable_without_verified_outcomes"},

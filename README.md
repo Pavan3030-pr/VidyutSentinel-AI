@@ -18,7 +18,9 @@ From `ml-service`, install the dependencies with `python -m pip install -r requi
 
 ## How ranking works
 
-The scoring pipeline compares peak load with rated capacity and same-rating peers. A bounded Isolation Forest adjustment prioritizes unusual elevated loads. Assets without readings are routed to data review. Work-note analysis is aggregate only. Private reports include a sensitivity check across eight load scenarios.
+The synthetic and generic scoring pipeline compares peak load with rated capacity and same-rating peers. A bounded Isolation Forest adjustment prioritizes unusual elevated loads. Assets without readings are routed to data review. Work-note analysis is aggregate only. Generic reports include a sensitivity check across eight load scenarios.
+
+For compatible private history files, the Mac launcher detects shared maintenance IDs automatically. It scores distinct event days, recency and work-note evidence. Loading with a separate identity stays at fleet level. Open **History & checks** to compare the top 20 with recency and weighted-history baselines on earlier training periods. Repeat notifications are a proxy for maintenance activity. They do not establish failure accuracy.
 
 See [ranking contract](docs/ranking.md), [ingestion contract](docs/ingestion.md) and [product quality](docs/product-quality.md). Real utility files must be mapped and unit-checked locally; the canonical schemas are not confirmed organizer schemas. The local CLI produces an internal JSON result, not an official-format submission. Scores are relative priorities, never calibrated failure probabilities.
 

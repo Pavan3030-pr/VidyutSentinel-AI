@@ -58,3 +58,9 @@ The automatic workflow needs 329 unique candidate IDs and one common prediction 
 Daily weights are 1.0 for breakdowns, 0.55 for corrective work, 0.05 for preventive work and 0.12 for unclassified records. Non-negated note mentions add up to 0.20. Weights halve over 90 days. For total burden B the normalized feature is B/(1+B). Where the same maintenance ID column also appears on readings, 35% of the base is normalized peak loading. Otherwise loading remains separate fleet context. Never equate unrelated keys even if the values overlap.
 
 A 128-tree Isolation Forest uses event-day count, recency and decayed burden when at least 20 distinct candidates have activity with varying features. Anomaly adjustment uses at most 10% of remaining score headroom and is attenuated for low burden. Evidence-free cases remain in data review. This is an uncalibrated heuristic with a fitted anomaly component. It has not been validated against official outcomes. The local HTML and JSON files are private review artifacts, not a prescribed submission format.
+
+## Historical checks
+
+Open History & checks in the private planner. The three 30-day windows end at the cutoff, 30 days earlier and 60 days earlier. Each ranking is rebuilt from earlier training notifications alone, using only units already observed by that date. The comparison excludes load snapshots and future candidate lists. Each method selects 20 units with deterministic ID tie breaks. The report counts distinct selected units with any subsequent notification in that window. It shows the eligible fleet and the total with repeat records for context.
+
+Windows with 20 or fewer eligible units or zero repeat records are omitted. Sparse reporting, preventive work and changing fleet coverage can distort comparisons. Read each window separately. Never report this diagnostic as breakdown accuracy or evidence of avoided outages.

@@ -73,6 +73,30 @@ with sync_playwright() as p:
         page.wait_for_selector("#retry")
         assert not page.is_visible("#desk")
     else:
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        service=Path(__file__).resolve().parents[1]/"ml-service"
+        sys.path[:0]=[str(service),str(service/"tests")]
+        from test_history import example
+        from app.history import prepare
+        from app.desktop import standalone
+        with TemporaryDirectory() as tmp:
+            report=Path(tmp)/"history.html"
+            fixture=prepare(example(Path(tmp)))
+            fixture["replay"]=[dict(start="2026-03-01",end="2026-03-30",eligible=50,
+                                    active=12,model="fitted_snapshot",recent=4,weighted=6,hybrid=5)]
+            report.write_text(standalone(fixture))
+            page.goto(report.as_uri())
+            page.wait_for_selector("tr.chosen")
+            for width in (390,1366):
+                page.set_viewport_size({"width":width,"height":850})
+                page.click("#historyView")
+                assert "With anomaly adjustment" in page.inner_text("#content")
+                assert "5 / 20" in page.inner_text("#content")
+                assert page.evaluate("document.documentElement.scrollWidth")<=width
+                page.keyboard.press("Escape")
+            page.click("#missing")
+            assert "Evidence unavailable" in page.inner_text("#detail")
         assert not any(x.startswith("http") for x in requests)
     assert not errors,errors
     browser.close()

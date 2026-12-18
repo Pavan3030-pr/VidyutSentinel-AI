@@ -214,6 +214,7 @@ async function start(){
 start();
 
 function historySummary(){
+  $('historyView').textContent='History & checks';
   const repeat=scored.filter(a=>a.history_days>1).length;
   const recent=scored.filter(a=>a.last_days!==null&&a.last_days<=90).length;
   $('mode').textContent='Private · Offline';
