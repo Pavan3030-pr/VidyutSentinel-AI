@@ -1,0 +1,10 @@
+**
+!backend/
+!backend/src/
+!backend/src/**
+!backend/pom.xml
+!ml-service/
+!ml-service/app/
+!ml-service/app/*.py
+!ml-service/requirements-ml.txt
+!deploy.sh

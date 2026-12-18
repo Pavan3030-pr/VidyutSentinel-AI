@@ -3,7 +3,12 @@ package in.vidyut;
 import java.util.*;
 
 public record Snapshot(String data_mode, int candidate_count, String model_status,
-                       int unknown, List<Asset> ranking) {
+                       int unknown, List<Asset> ranking, History fleet_notes) {
+    public record History(int notifications, int missing_notes, Map<String,Integer> event_counts,
+                          Map<String,Integer> keyword_mentions) {}
+    public Snapshot(String mode, int count, String status, int unknown, List<Asset> rows) {
+        this(mode,count,status,unknown,rows,null);
+    }
     public record Asset(String asset_id, int rank, Double loading_score, Double hybrid_score,
                         Double engineering_score, Double anomaly_bonus, List<String> reason_codes,
                         String evidence_status, String recommended_review) {

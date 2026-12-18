@@ -19,6 +19,8 @@ def standalone(payload):
                         '<style>'+ (STATIC/"desk.css").read_text(encoding="utf-8")+'</style>')
     html = html.replace('<script src="desk.js"></script>',
                         '<script>'+ (STATIC/"desk.js").read_text(encoding="utf-8")+'</script>')
+    html = html.replace('<script src="scenario.js"></script>',
+                        '<script>'+ (STATIC/"scenario.js").read_text(encoding="utf-8")+'</script>')
     body = json.dumps(payload, allow_nan=False).replace("<", "\\u003c")
     return html.replace('type="application/json">null', 'type="application/json">'+body)
 
@@ -38,7 +40,7 @@ def build(files, config, destination):
     if "snapshot_month" in config.get("loading",{}):
         result["quality"]["monthly"]=True
     payload = {key:result[key] for key in ("quality","stability","cutoff")}
-    payload.update(data_mode="private", ranking=result["ranking"]["candidate_ranking"])
+    payload.update(data_mode="private",fleet_notes=result.get("fleet_notes"), ranking=result["ranking"]["candidate_ranking"])
     page = destination/"Inspection planner.html"
     with os.fdopen(os.open(page,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),"w",encoding="utf-8") as f:
         f.write(standalone(payload))
@@ -71,8 +73,13 @@ def wizard():
     folder = outside_repository(ask('return POSIX path of (choose folder with prompt "Select the private folder containing reference and test folders")'))
     paths = [p for p in folder.rglob("*.parquet") if not p.is_symlink() and p.resolve().is_relative_to(folder)]
     config,files={},{}
-    for name,role in [("master","Transformer register"),("loading","Peak load readings"),("candidates","Prediction candidates")]:
-        preferred = "test" if name=="candidates" else "reference"
+    roles=[("master","Transformer register"),("loading","Peak load readings"),("candidates","Prediction candidates")]
+    if any("train" in p.relative_to(folder).parts for p in paths):
+        if choose("Include pre-cutoff fleet history? Use only a compatible training file, never held-out records.",
+                  ["Include training notes","Continue without notes"])=="Include training notes":
+            roles.append(("notes","Maintenance notifications"))
+    for name,role in roles:
+        preferred = {"notes":"train","candidates":"test"}.get(name,"reference")
         options = sorted(str(p.relative_to(folder)) for p in paths if p not in files.values()
                          and preferred in p.relative_to(folder).parts)
         if not options:
@@ -83,18 +90,19 @@ def wizard():
         if not columns or len(columns)!=len(set(columns)) or any(len(c)>200 or not c.isprintable() for c in columns):
             raise ValueError()
         spec = {"columns":{}}
-        labels={"asset_id":"Matching transformer ID","rated_kva":"Rated capacity",
+        labels={"notification_id":"Unique event ID","event_type":"Event type (preventive, corrective or breakdown)",
+                "work_note":"Maintenance text","asset_id":"Matching transformer ID","rated_kva":"Rated capacity",
                 "peak_kva":"Peak apparent load","observed_on":"Observation date"}
         for field in FIELDS[name]:
             available=[c for c in columns if c not in spec["columns"].values()]
-            if field=="observed_on":
+            if field=="observed_on" and name=="loading":
                 available.append("[Documented May 2026 snapshot without dates]")
             answer=choose(role+" — "+labels[field],available)
             if answer not in columns:
                 spec["snapshot_month"]="2026-05"
             else:
                 spec["columns"][field]=answer
-        if name!="candidates":
+        if name in ("master","loading"):
             spec["unit"]=choose(role+" — confirm apparent power units. Cancel for kW or unknown units.",["kVA","VA","MVA"] + (["percent","ratio"] if name=="loading" else []))
         config[name]=spec
     ask('display dialog "Confirm matching identifiers, reading dates and units against the local data dictionary. Reports stay in your private folder." buttons {"Cancel","Run checks"} default button 2 cancel button 1')

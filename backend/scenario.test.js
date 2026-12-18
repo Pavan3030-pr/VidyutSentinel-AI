@@ -1,0 +1,24 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {schedule,model}=require('./src/main/resources/static/scenario.js');
+test('balanced day and crew assignments without duplicate visits',()=>{
+  for(const n of [0,1,20,329]){
+    const plan=schedule(n,3,4);
+    assert.equal(plan.length,n);
+    assert.equal(new Set(plan.map(x=>JSON.stringify(x))).size,n);
+    assert.equal(plan.at(-1)?.day||0,Math.ceil(n/12));
+    assert.ok(plan.every(x=>x.crew<=3&&x.visit<=4));
+  }
+  assert.throws(()=>schedule(1,0,4));
+});
+const sample={integration:200,training:100,rounds:1,cost:10,support:0,yield:10,loss:200,discount:0};
+test('known break-even yields zero NPV and IRR',()=>{
+  const m=model(sample,10);
+  assert.equal(m.npv,0);assert.ok(Math.abs(m.irr)<1e-8);
+  assert.equal(m.roi,0);assert.equal(m.payback,3);assert.equal(m.threshold,10);
+});
+test('no benefits and no visits',()=>{
+  const m=model({...sample,yield:0},10);
+  assert.equal(m.npv,-600);assert.equal(m.irr,null);assert.equal(m.payback,null);
+  assert.equal(model(sample,0).threshold,null);
+});

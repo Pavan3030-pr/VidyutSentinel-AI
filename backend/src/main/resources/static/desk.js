@@ -5,6 +5,9 @@ const pct = n => (100*n).toFixed(1).replace(/\.0$/,'')+'%';
 const offline = JSON.parse($('snapshot').textContent);
 let data, rows, scored, unknown, budget=20, review=false, page=0, current;
 const size=9;
+let crews=2, visits=5;
+$('business').onclick=business;
+$('historyView').onclick=historyView;
 const illustration = `<svg viewBox="0 0 160 150" fill="none" aria-hidden="true">
 <defs><pattern id="mesh" width="14" height="14" patternUnits="userSpaceOnUse"><path d="M0 14V0H14" stroke="#dfd7ef" stroke-width="1"/></pattern>
 <g id="post" stroke="#574378" stroke-linejoin="round" fill="#f9f6ff"><path d="M-3 0v-22h6V0Z"/><path d="M-5-6h10l-2-3h-6ZM-5-12h10l-2-3h-6ZM-5-18h10l-2-3h-6Z" fill="#ad9acc"/><path d="M-1-22v-5h2v5" fill="#f19043"/></g></defs>
@@ -121,18 +124,27 @@ function chooseBudget(){
   popup('Inspection capacity',`<p>Each slot covers one transformer. Missing readings stay in data review.</p>
   <label>Available slots <input type="number" id="custom" min="1" max="${rows.length}" value="${budget}"></label>
   <input id="slider" aria-label="Available inspections" type="range" min="1" max="${rows.length}" value="${budget}">
+  <div class="fields">
+    <label>Available crews<input id="crews" type="number" value="${crews}" min="1" max="30" required></label>
+    <label>Visits per crew per day<input id="visits" type="number" value="${visits}" min="1" max="24" required></label>
+  </div>
   <div role="status" id="preview"></div><button id="apply" class="primary">Apply capacity</button>`);
   function update(){
     const n=$('custom').valueAsNumber, valid=Number.isInteger(n)&&n>=1&&n<=rows.length;
     $('apply').disabled=!valid;
+    if(!$('crews').validity.valid||!$('visits').validity.valid){
+      $('apply').disabled=true;
+      $('preview').textContent='Use 1–30 crews and 1–24 daily visits per crew.';return;
+    }
     if(!valid){$('preview').textContent='Enter a whole number from 1 to '+rows.length;return;}
     $('slider').value=n;
     const selected=scored.slice(0,n);
-    $('preview').textContent=`${selected.length} selected · ${selected.filter(a=>a.loading_score>1).length} above rating · ${n-selected.length} unfilled`;
+    const days=Math.ceil(selected.length/($('crews').valueAsNumber*$('visits').valueAsNumber));
+    $('preview').textContent=`${days} workdays · ${selected.length} selected · ${selected.filter(a=>a.loading_score>1).length} above rating · ${n-selected.length} unfilled`;
   }
   $('slider').oninput=()=>{$('custom').value=$('slider').value;update();};
-  $('custom').oninput=update;
-  $('apply').onclick=()=>{budget=$('custom').valueAsNumber;$('modal').close();switchView(false,'plan');};
+  $('custom').oninput=$('crews').oninput=$('visits').oninput=update;
+  $('apply').onclick=()=>{crews=$('crews').valueAsNumber;visits=$('visits').valueAsNumber;budget=$('custom').valueAsNumber;$('modal').close();switchView(false,'plan');};
   update();
 }
 async function api(path){
@@ -149,17 +161,22 @@ async function reviewPlan(){
     const selected=offline?expected:(await api('inspection-plan?budget='+n)).selected;
     if(!anchor.isConnected)return;
     if(selected.length!==expected.length || selected.some((x,i)=>x.asset_id!==expected[i].asset_id||x.hybrid_score!==expected[i].hybrid_score)) throw Error();
+    const shifts=schedule(selected.length,crews,visits);
+    const days=shifts.length?shifts[shifts.length-1].day:0;
     const tie=n<scored.length && scored[n-1].hybrid_score===scored[n].hybrid_score;
     $('content').insertAdjacentHTML('beforeend',`<p>${$('mode').textContent} · All candidates, independent of search filters</p>
     <h3>${selected.length} selected out of ${n} slots</h3><p>${selected.filter(a=>a.loading_score>1).length} above rating · ${unknown.length} need readings · ${n-selected.length} unfilled</p>
     ${tie?'<p class="hot">Equal scores at the cutoff. Asset ID breaks the tie. Review before dispatch.</p>':''}
+    <div class="result"><strong>${days} workdays · ${crews} crews</strong>
+    <p>Up to ${visits} visits per crew daily. Assignments balance visit counts in priority order. Travel and shift constraints require local review.</p>
+    <p>Estimated visit cost · ${rupees(selected.length*scenario.cost)} at ${rupees(scenario.cost)} each</p></div>
     <p>Export a review copy or print it to PDF. This action does not dispatch a crew.</p>
     <button class="primary" id="print" ${selected.length?'':'disabled'}>Print plan / Save PDF</button>
     <button class="textlink" id="see">View selected units →</button>`);
     anchor.nextElementSibling.remove();
     $('see').onclick=()=>{$('modal').close();switchView(false,'plan');};
     $('print').onclick=()=>{
-      $('paper').innerHTML=`<h1>Inspection plan</h1><p>${$('mode').textContent} · ${selected.length} of ${n} slots · Engineer review required</p><p>${tie?'Tied priority at the cutoff. ':''}Relative scores are not failure probabilities.</p><table><thead><tr><th>Rank</th><th>Transformer</th><th>Peak</th><th>Priority</th><th>Checked</th></tr></thead><tbody>${selected.map(a=>`<tr><td>${a.rank}</td><td>${esc(a.asset_id)}</td><td>${pct(a.loading_score)}</td><td>${a.hybrid_score.toFixed(2)}</td><td>□</td></tr>`).join('')}</tbody></table>`;
+      $('paper').innerHTML=`<h1>Inspection plan</h1><p>${$('mode').textContent} · ${selected.length} of ${n} slots · Engineer review required</p><p>${tie?'Tied priority at the cutoff. ':''}Relative scores are not failure probabilities.</p><table><thead><tr><th>Rank</th><th>Transformer</th><th>Peak</th><th>Priority</th><th>Day / crew / visit</th><th>Checked</th></tr></thead><tbody>${selected.map((a,i)=>`<tr><td>${a.rank}</td><td>${esc(a.asset_id)}</td><td>${pct(a.loading_score)}</td><td>${a.hybrid_score.toFixed(2)}</td><td>${shifts[i].day} / ${shifts[i].crew} / ${shifts[i].visit}</td><td>□</td></tr>`).join('')}</tbody></table>`;
       $('modal').close();window.print();
     };
   }catch{if(anchor.isConnected)anchor.nextElementSibling.textContent='Could not verify this plan. Reload the workspace before printing.';}
@@ -178,12 +195,14 @@ $('guide').onclick=()=>popup('How ranking works',`<h3>Relative priority</h3><p>P
 ${data.data_mode==="private"?`<p>Cutoff ${esc(data.cutoff)}. The stress test adjusts peaks by up to 5% across eight scenarios. It measures shortlist stability only.</p>`:'<p>All demo readings and IDs are generated.</p>'}`);
 async function start(){
   try{
+    $('historyView').disabled=$('business').disabled=true;
     data=offline||await api('transformers');
     rows=data.ranking;
     if(!Array.isArray(rows)||!rows.length||(!offline&&data.data_mode!=='synthetic'))throw Error();
     scored=rows.filter(a=>a.hybrid_score!==null);
     unknown=rows.filter(a=>a.hybrid_score===null);
     overview();render();
+    $('historyView').disabled=$('business').disabled=false;
     $('state').hidden=true;$('desk').hidden=false;
   }catch{
     $('state').innerHTML='Rankings unavailable. <button class="secondary" id="retry">Retry</button>';

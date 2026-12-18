@@ -17,6 +17,7 @@ jobs:
         working-directory: ml-service
       - run: python -m unittest discover -s tests -v
         working-directory: ml-service
+      - run: node --test backend/scenario.test.js
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
