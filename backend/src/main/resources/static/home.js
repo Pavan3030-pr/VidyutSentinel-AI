@@ -1,11 +1,12 @@
 const byId=id=>document.getElementById(id);
 function capacity(){
   const crews=byId('crews').value, visits=byId('visits').value;
+  byId('build').href='planner.html?crews='+crews+'&visits='+visits;
   byId('nc').value=crews;
   byId('nv').value=visits;
   byId('total').textContent=crews*visits+(crews*visits===1?' visit':' visits');
 }
-document.querySelector('form').oninput=capacity;
+document.querySelector('.capacityBox').oninput=capacity;
 window.addEventListener('pageshow',capacity);
 capacity();
 

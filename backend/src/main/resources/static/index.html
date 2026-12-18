@@ -35,11 +35,11 @@
 </div></div></section>
 <section class="shell split" id="capacity">
 <div><div class="kicker">Crew capacity</div><h2>How many visits<br>fit into a day?</h2><p class="sub">Try a one-day plan. Each visit takes one slot. Check travel time and site access before assigning work.</p></div>
-<form action="planner.html">
+<div class="capacityBox">
 <label for="crews">Available crews <output id="nc" for="crews">4</output></label><input id="crews" name="crews" type="range" min="1" max="12" value="4">
 <label for="visits">Visits per crew <output id="nv" for="visits">5</output></label><input id="visits" name="visits" type="range" min="1" max="10" value="5">
-<div class="row total"><strong aria-live="polite" id="total">20 visits</strong><button class="primary">Build plan <span>→</span></button></div>
-</form></section>
+<div class="row total"><strong aria-live="polite" id="total">20 visits</strong><a id="build" class="primary" href="planner.html?crews=4&amp;visits=5">Build plan <span>→</span></a></div>
+</div></section>
 <section id="evidence"><div class="shell split"><div><div class="kicker">Data &amp; scoring</div><h2>What the score means.</h2></div><div>
 <details open><summary>Does a high score predict failure?</summary><p>It means the unit deserves earlier review. The demo combines relative loading with an Isolation Forest anomaly adjustment. A score of 70 does not mean a 70% chance of failure.</p></details>
 <details><summary>Where does the data come from?</summary><p>The public demo uses a generated fleet. Private maintenance records stay in a separate offline workflow. Only verified shared identifiers can link readings to individual maintenance histories.</p></details>

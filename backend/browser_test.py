@@ -24,7 +24,7 @@ with sync_playwright() as p:
         page.click(".brand")
         page.locator("#crews").press("ArrowLeft")
         assert page.inner_text("#total")=="15 visits"
-        page.click("form button")
+        page.click("#build")
         page.wait_for_selector("tr.chosen")
         assert page.inner_text("#slots")=="15"
         assert page.input_value("#filter")=="plan"
