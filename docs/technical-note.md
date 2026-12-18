@@ -6,7 +6,9 @@ VidyutVanguard · Ch. Pavansai
 
 A maintenance supervisor selects an inspection capacity and reviews which units to inspect first. A missing reading enters a separate data queue. The planner splits a priority-ordered list into workdays, balancing visits across crews. It assumes equally sized visits and minimizes the day count for that assumption. An engineer must check travel, crew qualifications and local conditions before assignment.
 
-The private workflow runs on a team-controlled computer. Use the actual data dictionary to confirm keys, units, dates and cohort sizes. The snapshot ends on 31 May 2026. Never infer masked identity or link unrelated identifiers. Training-period maintenance event counts and negation-aware work-note mentions are optional fleet evidence. They guide manual review and do not change individual scores. The ranked model uses loading and rating, so its ability to identify low-load faults is limited.
+For the automatic private history workflow, see [private validation](private-validation.md). It aggregates repeated events per transformer-day and uses history, recency and work-note indicators. It keeps separate loading IDs at fleet level unless the same maintenance key exists. The loading-only method below describes the public demo and generic workflow.
+
+The private workflow runs on a team-controlled computer. Use the actual data dictionary to confirm keys, units, dates and cohort sizes. The snapshot ends on 31 May 2026. Never infer masked identity or link unrelated identifiers. In the generic workflow, training-period maintenance event counts and negation-aware work-note mentions are optional fleet evidence. They guide manual review and do not change individual scores. The ranked model uses loading and rating, so its ability to identify low-load faults is limited.
 
 ## Ranking and evaluation
 

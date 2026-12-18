@@ -78,6 +78,16 @@ def run_folder(folder, pick, terminal=False):
     import pyarrow.parquet as pq
     folder = outside_repository(folder)
     paths = [p for p in folder.rglob("*.parquet") if not p.is_symlink() and p.resolve().is_relative_to(folder)]
+    from .history import prepare, save
+    payload = prepare(paths)
+    if payload is not None:
+        out = Path(mkdtemp(prefix="Review-",dir=folder.parent))
+        page = save(payload,out,standalone)
+        if terminal:
+            print("Private history report created. See the evidence notice before using the rankings.")
+            print("Saved locally in",page)
+        subprocess.run(["/usr/bin/open",str(page)],check=True)
+        return
     config,files={},{}
     roles=[("master","Transformer register"),("loading","Peak load readings"),("candidates","Prediction candidates")]
     if any("train" in p.relative_to(folder).parts for p in paths):

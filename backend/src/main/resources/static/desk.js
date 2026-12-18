@@ -22,6 +22,7 @@ ${Array.from({length:5},(_,i)=>`<path transform="translate(${i*6} ${-i*2.5})" d=
 </g></svg>`;
 
 function overview(){
+  if(data.history_mode)return historySummary();
   const n=rows.length, over=scored.filter(a=>a.loading_score>1).length;
   const loads=scored.map(a=>a.loading_score).sort((a,b)=>b-a);
   const max=Math.max(1.2,...loads), y=56-53/max;
@@ -55,7 +56,7 @@ function switchView(value,filter='all'){
   $('queue').setAttribute('aria-pressed',!review);
   $('missing').setAttribute('aria-pressed',review);
   $('title').textContent=review?'Data review':'Inspection planner';
-  $('listTitle').textContent=review?'Missing readings':'Priority queue';
+  $('listTitle').textContent=review?(data.history_mode?'Missing evidence':'Missing readings'):'Priority queue';
   reset();
 }
 function reset(){ page=0;current=null;render(); }
@@ -63,7 +64,7 @@ function render(){
   const q=$('query').value.trim().toLowerCase(), f=$('filter').value;
   const list=(review?unknown:scored).filter(a=>a.asset_id.toLowerCase().includes(q) &&
      (review || f==='all' || (f==='plan' && a.rank<=budget) ||
-       (f==='over' && a.loading_score>1) || (f==='under' && a.loading_score<=1)));
+       (f==='over' && (data.history_mode?a.history_days>1:a.loading_score>1)) || (f==='under' && (data.history_mode?a.last_days!==null&&a.last_days<=90:a.loading_score<=1))));
   const start=page*size, visible=list.slice(start,start+size);
   if(!visible.includes(current)) current=visible[0];
   $('slots').textContent=budget;
@@ -71,7 +72,7 @@ function render(){
   $('items').innerHTML=visible.map((a,i)=>`<tr class="${a===current?'chosen':''}" data-index="${i}">
     <td>${review?'—':a.rank}</td>
     <td><button aria-pressed="${a===current}">${esc(a.asset_id)}</button></td>
-    <td class="${a.loading_score>1?'hot':''}">${review?'Missing':pct(a.loading_score)}</td>
+    <td class="${a.loading_score>1?'hot':''}">${review?'Missing':data.history_mode?a.history_days:pct(a.loading_score)}</td>
     <td>${review?'—':`<span class="track"><i style="width:${a.hybrid_score}%"></i></span>${a.hybrid_score.toFixed(1)}`}</td>
     <td>${review?'Hold':a.rank<=budget?'<span class="tick">✓ In</span>':'—'}</td></tr>`).join('') ||
     '<tr><td class="empty" colspan="5">'+(review&&!unknown.length?'All candidates have readings.':'No matches. Try another ID or filter.')+'</td></tr>';
@@ -95,6 +96,7 @@ function render(){
 function details(){
   const a=current;
   if(!a){$('detail').innerHTML='<div class="info">Select a transformer to inspect its evidence.</div>';return;}
+  if(data.history_mode)return historyDetail(a);
   const name=esc(a.asset_id), ratio=a.loading_score;
   const frequency=data.stability?.times_selected?.[a.asset_id];
   $('detail').innerHTML=`<div class="art"><div class="eyebrow">Transformer</div><h2>${name}</h2>
@@ -121,7 +123,7 @@ function popup(title,html){
   $('modal').showModal();
 }
 function chooseBudget(){
-  popup('Inspection capacity',`<p>Each slot covers one transformer. Missing readings stay in data review.</p>
+  popup('Inspection capacity',`<p>Each slot covers one transformer. Units without scoring evidence stay in data review.</p>
   <label>Available slots <input type="number" id="custom" min="1" max="${rows.length}" value="${budget}"></label>
   <input id="slider" aria-label="Available inspections" type="range" min="1" max="${rows.length}" value="${budget}">
   <div class="fields">
@@ -140,7 +142,7 @@ function chooseBudget(){
     $('slider').value=n;
     const selected=scored.slice(0,n);
     const days=Math.ceil(selected.length/($('crews').valueAsNumber*$('visits').valueAsNumber));
-    $('preview').textContent=`${days} workdays · ${selected.length} selected · ${selected.filter(a=>a.loading_score>1).length} above rating · ${n-selected.length} unfilled`;
+    $('preview').textContent=`${days} workdays · ${selected.length} selected · ${data.history_mode?selected.filter(a=>a.history_days>1).length+' repeat histories':selected.filter(a=>a.loading_score>1).length+' above rating'} · ${n-selected.length} unfilled`;
   }
   $('slider').oninput=()=>{$('custom').value=$('slider').value;update();};
   $('custom').oninput=$('crews').oninput=$('visits').oninput=update;
@@ -165,7 +167,7 @@ async function reviewPlan(){
     const days=shifts.length?shifts[shifts.length-1].day:0;
     const tie=n<scored.length && scored[n-1].hybrid_score===scored[n].hybrid_score;
     $('content').insertAdjacentHTML('beforeend',`<p>${$('mode').textContent} · All candidates, independent of search filters</p>
-    <h3>${selected.length} selected out of ${n} slots</h3><p>${selected.filter(a=>a.loading_score>1).length} above rating · ${unknown.length} need readings · ${n-selected.length} unfilled</p>
+    <h3>${selected.length} selected out of ${n} slots</h3><p>${data.history_mode?selected.filter(a=>a.history_days>1).length+' repeat histories':selected.filter(a=>a.loading_score>1).length+' above rating'} · ${unknown.length} need evidence · ${n-selected.length} unfilled</p>
     ${tie?'<p class="hot">Equal scores at the cutoff. Asset ID breaks the tie. Review before dispatch.</p>':''}
     <div class="result"><strong>${days} workdays · ${crews} crews</strong>
     <p>Up to ${visits} visits per crew daily. Assignments balance visit counts in priority order. Travel and shift constraints require local review.</p>
@@ -176,7 +178,7 @@ async function reviewPlan(){
     anchor.nextElementSibling.remove();
     $('see').onclick=()=>{$('modal').close();switchView(false,'plan');};
     $('print').onclick=()=>{
-      $('paper').innerHTML=`<h1>Inspection plan</h1><p>${$('mode').textContent} · ${selected.length} of ${n} slots · Engineer review required</p><p>${tie?'Tied priority at the cutoff. ':''}Relative scores are not failure probabilities.</p><table><thead><tr><th>Rank</th><th>Transformer</th><th>Peak</th><th>Priority</th><th>Day / crew / visit</th><th>Checked</th></tr></thead><tbody>${selected.map((a,i)=>`<tr><td>${a.rank}</td><td>${esc(a.asset_id)}</td><td>${pct(a.loading_score)}</td><td>${a.hybrid_score.toFixed(2)}</td><td>${shifts[i].day} / ${shifts[i].crew} / ${shifts[i].visit}</td><td>□</td></tr>`).join('')}</tbody></table>`;
+      $('paper').innerHTML=`<h1>Inspection plan</h1><p>${$('mode').textContent} · ${selected.length} of ${n} slots · Engineer review required</p><p>${tie?'Tied priority at the cutoff. ':''}Relative scores are not failure probabilities.</p><table><thead><tr><th>Rank</th><th>Transformer</th><th>${data.history_mode?'Event days':'Peak'}</th><th>Priority</th><th>Day / crew / visit</th><th>Checked</th></tr></thead><tbody>${selected.map((a,i)=>`<tr><td>${a.rank}</td><td>${esc(a.asset_id)}</td><td>${data.history_mode?a.history_days:pct(a.loading_score)}</td><td>${a.hybrid_score.toFixed(2)}</td><td>${shifts[i].day} / ${shifts[i].crew} / ${shifts[i].visit}</td><td>□</td></tr>`).join('')}</tbody></table>`;
       $('modal').close();window.print();
     };
   }catch{if(anchor.isConnected)anchor.nextElementSibling.textContent='Could not verify this plan. Reload the workspace before printing.';}
@@ -210,3 +212,36 @@ async function start(){
   }
 }
 start();
+
+function historySummary(){
+  const repeat=scored.filter(a=>a.history_days>1).length;
+  const recent=scored.filter(a=>a.last_days!==null&&a.last_days<=90).length;
+  $('mode').textContent='Private · Offline';
+  $('missingCount').textContent=unknown.length;
+  $('summary').innerHTML=`<div class="metric"><span>Candidates</span><b>${rows.length}</b><span>${scored.length} scored</span></div>
+  <div class="metric"><span>Repeat history</span><b>${repeat}</b><span>Multiple days</span></div>
+  <div class="metric"><span>Recent activity</span><b>${recent}</b><span>Last 90 days</span></div>
+  <div class="curve"><strong>Evidence through ${esc(data.cutoff)}</strong><p>${data.fleet_notes.notifications} training notifications · ${data.excluded_future} later records excluded. ${data.fleet_loading_keys?data.fleet_above+' of '+data.fleet_loading_keys+' separate loading keys above rating.':''}</p></div>`;
+  $('filter').options[1].textContent='Repeat history';
+  $('filter').options[2].textContent='Recent activity';
+  document.querySelector('thead th:nth-child(3)').textContent='Event days';
+  $('caution').hidden=false;
+  $('caution').textContent=(data.linked_loads?`Matched load readings for ${data.linked_loads} candidates using the shared ID. `:'No common loading ID confirmed. Individual scores use maintenance history only. ')+
+   `${unknown.length} candidates without evidence are in Data review. ${data.fleet_notes.event_counts.unclassified||0} notifications have unclassified event types. No failure probabilities have been validated.`;
+  $('guide').onclick=()=>popup('History ranking',`<p>Each active day contributes its strongest event. Breakdown, corrective, preventive and unclassified events carry weights of 1, 0.55, 0.05 and 0.12. Each detected, non-negated note category adds 0.05 up to 0.20. Evidence halves every 90 days.</p>
+    <p>The sum is divided by one plus itself. Where a shared ID links loading, its normalized ratio contributes 35% of the base score. Other units use history alone. An Isolation Forest fitted to day counts, recency and weighted activity can add up to 10% of the remaining range.</p>
+    <p>These are screening assumptions. Verify event coding, dates and identity before field use. The validation partition is untouched.</p>`);
+}
+function historyDetail(a){
+  $('detail').innerHTML=`<div class="art"><div class="eyebrow">Transformer</div><h2>${esc(a.asset_id)}</h2>
+    <strong>${review?'Needs evidence':'Rank '+a.rank+' of '+scored.length}</strong>${illustration}</div>
+    <div class="info">${review?'<h2>Evidence unavailable</h2><p>Verify the asset history before scheduling. No missing reading is treated as zero.</p>':
+    `<div class="label">Priority score</div><span class="score">${a.hybrid_score.toFixed(1)}</span> / 100
+    <div class="key">Base score <b>${a.engineering_score.toFixed(2)}</b></div>
+    <div class="key orange">Anomaly adjustment <b>+${a.anomaly_bonus.toFixed(2)}</b></div>
+    <hr><h3>Maintenance evidence</h3><p>${a.history_days} distinct event days. ${a.last_days===null?'No recent record.':'Last event '+a.last_days+' days before cutoff.'}</p>
+    <p>${a.loading_score===null?'No linked peak reading.':'Peak load '+pct(a.loading_score)+' of rating.'}</p>
+    <hr><h3>${a.rank<=budget?'In the inspection plan':'Outside the current plan'}</h3><p>Review the latest work order and confirm the current condition before dispatch.</p>`}
+    <button id="return" class="secondary">Back to queue ↑</button></div>`;
+  $('return').onclick=()=>document.querySelector('tr.chosen button')?.focus();
+}
