@@ -1,0 +1,193 @@
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const pct = n => (100*n).toFixed(1).replace(/\.0$/,'')+'%';
+const offline = JSON.parse($('snapshot').textContent);
+let data, rows, scored, unknown, budget=20, review=false, page=0, current;
+const size=9;
+const illustration = `<svg viewBox="0 0 160 150" fill="none" aria-hidden="true">
+<defs><pattern id="mesh" width="14" height="14" patternUnits="userSpaceOnUse"><path d="M0 14V0H14" stroke="#dfd7ef" stroke-width="1"/></pattern>
+<g id="post" stroke="#574378" stroke-linejoin="round" fill="#f9f6ff"><path d="M-3 0v-22h6V0Z"/><path d="M-5-6h10l-2-3h-6ZM-5-12h10l-2-3h-6ZM-5-18h10l-2-3h-6Z" fill="#ad9acc"/><path d="M-1-22v-5h2v5" fill="#f19043"/></g></defs>
+<path fill="url(#mesh)" d="M5 0h155v150H5z"/><path d="M10 119l70-26 76 23-62 28Z" fill="#dcd1ef"/>
+<g stroke="#564272" stroke-width="1.35" stroke-linejoin="round">
+<path fill="#8e78b4" d="M26 115l45-18 61 19-44 18Z"/><path fill="#c5b4e1" d="M30 53l62 19v56l-62-20Z"/><path fill="#9882bc" d="M92 72l38-17v56l-38 17Z"/>
+<path fill="#f7f3ff" d="M25 49l42-17 69 20-44 20Z"/><path fill="#a58ec4" d="M25 49v5l67 22 44-19v-5L92 72Z"/>
+${Array.from({length:9},(_,i)=>`<path transform="translate(${i*6} ${i*1.9})" d="M36 60l-6 3v45l6-2z" fill="#f1eaff"/>`).join('')}
+${Array.from({length:5},(_,i)=>`<path transform="translate(${i*6} ${-i*2.5})" d="M99 78l5 2v40l-5-1z" fill="#bba8dc"/>`).join('')}
+<use href="#post" x="66" y="42"/><use href="#post" x="86" y="48"/><use href="#post" x="106" y="54"/>
+<path d="M49 82l21 7v19l-21-7z" fill="#ffd797"/><path d="M61 87l-6 7 5 1-1 7 6-8-5-1Z" fill="#8d4123" stroke="none"/>
+</g></svg>`;
+
+function overview(){
+  const n=rows.length, over=scored.filter(a=>a.loading_score>1).length;
+  const loads=scored.map(a=>a.loading_score).sort((a,b)=>b-a);
+  const max=Math.max(1.2,...loads), y=56-53/max;
+  const bars=Array.from({length:72},(_,i)=>{
+    const value=loads[Math.floor(i*loads.length/72)]||0;
+    const h=53*value/max;
+    return `<rect x="${i*5}" y="${56-h}" width="3.5" height="${h}" rx="1" fill="${value>1?'#df733f':'#8b72cb'}"/>`;
+  }).join('');
+  $('summary').innerHTML=`<div class="metric"><span>Candidates</span><b>${n}</b><span>${scored.length} scored</span></div>
+  <div class="metric"><span>Above rating</span><b class="hot">${over}</b><button id="showOver">View units →</button></div>
+  <div class="metric"><span>Missing load</span><b>${unknown.length}</b><button id="showMissing">Review data →</button></div>
+  <div class="curve"><div class="line spread"><strong>Peak loading</strong><span>High to low</span></div>
+  <svg viewBox="0 0 360 58" preserveAspectRatio="none" role="img" aria-label="${over} units above rated capacity, dashed line at 100 percent">${bars}<path d="M0 ${y}H360" stroke="#6c5d70" stroke-dasharray="3 3"/></svg>
+  <div class="line spread"><span>${loads.length?pct(loads[0])+' max':'No readings'}</span><span>– – 100% rated</span></div></div>`;
+  $('showOver').onclick=()=>switchView(false,'over');
+  $('showMissing').onclick=()=>switchView(true);
+  $('missingCount').textContent=unknown.length;
+  $('mode').textContent=offline?'Private · Offline':'Synthetic demo';
+  const q=data.quality;
+  if(q?.review_required || q?.monthly){
+    $('caution').hidden=false;
+    $('caution').textContent=`Check data before dispatch. ${q.missing_candidates} candidates lack readings, ${q.monthly?"dates use the confirmed May snapshot (exact age unknown)":q.older_than_30_days+" have readings over 30 days old"} and ${q.unmatched_rows} observations have no matching asset. ${q.blank_matched_rows} blank readings.`;
+  }
+}
+
+function switchView(value,filter='all'){
+  review=value;
+  $('query').value='';
+  $('filter').value=filter;
+  $('filter').hidden=review;
+  $('queue').setAttribute('aria-pressed',!review);
+  $('missing').setAttribute('aria-pressed',review);
+  $('title').textContent=review?'Data review':'Inspection planner';
+  $('listTitle').textContent=review?'Missing readings':'Priority queue';
+  reset();
+}
+function reset(){ page=0;current=null;render(); }
+function render(){
+  const q=$('query').value.trim().toLowerCase(), f=$('filter').value;
+  const list=(review?unknown:scored).filter(a=>a.asset_id.toLowerCase().includes(q) &&
+     (review || f==='all' || (f==='plan' && a.rank<=budget) ||
+       (f==='over' && a.loading_score>1) || (f==='under' && a.loading_score<=1)));
+  const start=page*size, visible=list.slice(start,start+size);
+  if(!visible.includes(current)) current=visible[0];
+  $('slots').textContent=budget;
+  $('number').textContent=Math.min(scored.length,budget);
+  $('items').innerHTML=visible.map((a,i)=>`<tr class="${a===current?'chosen':''}" data-index="${i}">
+    <td>${review?'—':a.rank}</td>
+    <td><button aria-pressed="${a===current}">${esc(a.asset_id)}</button></td>
+    <td class="${a.loading_score>1?'hot':''}">${review?'Missing':pct(a.loading_score)}</td>
+    <td>${review?'—':`<span class="track"><i style="width:${a.hybrid_score}%"></i></span>${a.hybrid_score.toFixed(1)}`}</td>
+    <td>${review?'Hold':a.rank<=budget?'<span class="tick">✓ In</span>':'—'}</td></tr>`).join('') ||
+    '<tr><td class="empty" colspan="5">'+(review&&!unknown.length?'All candidates have readings.':'No matches. Try another ID or filter.')+'</td></tr>';
+  document.querySelectorAll('tr[data-index]').forEach((tr,i)=>tr.onclick=()=>{
+    current=visible[i];
+    document.querySelectorAll('tr[data-index]').forEach(r=>{
+      r.classList.toggle('chosen',r===tr);
+      r.querySelector('button').setAttribute('aria-pressed',r===tr);
+    });
+    details();
+    if(matchMedia('(max-width:850px)').matches){
+      $('detail').focus({preventScroll:true});
+      $('detail').scrollIntoView({block:'start'});
+    }
+  });
+  $('count').textContent=list.length?`${start+1}–${start+visible.length} of ${list.length} transformers`:'0 transformers';
+  $('prev').disabled=!start;
+  $('next').disabled=start+size>=list.length;
+  details();
+}
+function details(){
+  const a=current;
+  if(!a){$('detail').innerHTML='<div class="info">Select a transformer to inspect its evidence.</div>';return;}
+  const name=esc(a.asset_id), ratio=a.loading_score;
+  const frequency=data.stability?.times_selected?.[a.asset_id];
+  $('detail').innerHTML=`<div class="art"><div class="eyebrow">Transformer</div><h2>${name}</h2>
+    <strong>${review?'Needs a reading':'Rank '+a.rank+' of '+scored.length}</strong>${illustration}</div>
+    <div class="info">${review?`<h2>Awaiting evidence</h2><p>Verify the asset ID and collect a dated peak reading. This unit stays outside the inspection plan until a reading is available.</p>`:
+    `<div class="line spread"><div><div class="label">Priority score</div><span class="score">${a.hybrid_score.toFixed(1)}</span> <small>/ 100</small></div>
+    <div><div class="label">Peak load</div><span class="score ${ratio>1?'hot':''}">${pct(ratio)}</span></div></div>
+    <div class="breakdown"><i style="width:${a.engineering_score}%"></i><i style="width:${a.anomaly_bonus}%"></i></div>
+    <div class="key">Engineering score <b>${a.engineering_score.toFixed(2)}</b></div>
+    <div class="key orange">Anomaly adjustment <b>+${a.anomaly_bonus.toFixed(2)}</b></div>
+    <hr><h3>Why this rank?</h3>
+    <p>${ratio>1?'Peak demand exceeded rated capacity by '+pct(ratio-1)+'.':'Peak load stayed within rated capacity.'}
+    ${a.reason_codes.includes('ABOVE_RATING_GROUP_MEDIAN')?'Loading was above the median for units of the same rating.':''}
+    ${a.reason_codes.includes('ANOMALY_UNAVAILABLE')?'The anomaly model lacked a usable reference.':''}
+    ${a.reason_codes.includes('LOW_LOAD_OUTLIER_REVIEW')?'Check the unusually low reading for telemetry errors.':''}</p>
+    ${Number.isInteger(frequency)?`<p>Selected in ${frequency} of ${data.stability.trials} top-20 load stress tests.</p>`:''}
+    <hr><h3>${a.rank<=budget?'In the inspection plan':'Outside the current plan'}</h3>
+    <p>${a.rank<=budget?'Review the reading and service history before dispatch.':'Current capacity covers the first '+budget+' scored units.'}</p>` }
+    <button id="return" class="secondary">Back to queue ↑</button></div>`;
+  $('return').onclick=()=>document.querySelector('tr.chosen button')?.focus();
+}
+function popup(title,html){
+  $('content').innerHTML='<h2 id="dialogTitle">'+title+'</h2>'+html;
+  $('modal').showModal();
+}
+function chooseBudget(){
+  popup('Inspection capacity',`<p>Each slot covers one transformer. Missing readings stay in data review.</p>
+  <label>Available slots <input type="number" id="custom" min="1" max="${rows.length}" value="${budget}"></label>
+  <input id="slider" aria-label="Available inspections" type="range" min="1" max="${rows.length}" value="${budget}">
+  <div role="status" id="preview"></div><button id="apply" class="primary">Apply capacity</button>`);
+  function update(){
+    const n=$('custom').valueAsNumber, valid=Number.isInteger(n)&&n>=1&&n<=rows.length;
+    $('apply').disabled=!valid;
+    if(!valid){$('preview').textContent='Enter a whole number from 1 to '+rows.length;return;}
+    $('slider').value=n;
+    const selected=scored.slice(0,n);
+    $('preview').textContent=`${selected.length} selected · ${selected.filter(a=>a.loading_score>1).length} above rating · ${n-selected.length} unfilled`;
+  }
+  $('slider').oninput=()=>{$('custom').value=$('slider').value;update();};
+  $('custom').oninput=update;
+  $('apply').onclick=()=>{budget=$('custom').valueAsNumber;$('modal').close();switchView(false,'plan');};
+  update();
+}
+async function api(path){
+  const r=await fetch('/api/v1/'+path,{signal:AbortSignal.timeout(12000)});
+  if(!r.ok) throw Error();
+  return r.json();
+}
+async function reviewPlan(){
+  popup('Inspection plan','<p>Checking selections…</p>');
+  const n=budget;
+  const expected=scored.slice(0,n);
+  const anchor=$('content').firstChild;
+  try{
+    const selected=offline?expected:(await api('inspection-plan?budget='+n)).selected;
+    if(!anchor.isConnected)return;
+    if(selected.length!==expected.length || selected.some((x,i)=>x.asset_id!==expected[i].asset_id||x.hybrid_score!==expected[i].hybrid_score)) throw Error();
+    const tie=n<scored.length && scored[n-1].hybrid_score===scored[n].hybrid_score;
+    $('content').insertAdjacentHTML('beforeend',`<p>${$('mode').textContent} · All candidates, independent of search filters</p>
+    <h3>${selected.length} selected out of ${n} slots</h3><p>${selected.filter(a=>a.loading_score>1).length} above rating · ${unknown.length} need readings · ${n-selected.length} unfilled</p>
+    ${tie?'<p class="hot">Equal scores at the cutoff. Asset ID breaks the tie. Review before dispatch.</p>':''}
+    <p>Export a review copy or print it to PDF. This action does not dispatch a crew.</p>
+    <button class="primary" id="print" ${selected.length?'':'disabled'}>Print plan / Save PDF</button>
+    <button class="textlink" id="see">View selected units →</button>`);
+    anchor.nextElementSibling.remove();
+    $('see').onclick=()=>{$('modal').close();switchView(false,'plan');};
+    $('print').onclick=()=>{
+      $('paper').innerHTML=`<h1>Inspection plan</h1><p>${$('mode').textContent} · ${selected.length} of ${n} slots · Engineer review required</p><p>${tie?'Tied priority at the cutoff. ':''}Relative scores are not failure probabilities.</p><table><thead><tr><th>Rank</th><th>Transformer</th><th>Peak</th><th>Priority</th><th>Checked</th></tr></thead><tbody>${selected.map(a=>`<tr><td>${a.rank}</td><td>${esc(a.asset_id)}</td><td>${pct(a.loading_score)}</td><td>${a.hybrid_score.toFixed(2)}</td><td>□</td></tr>`).join('')}</tbody></table>`;
+      $('modal').close();window.print();
+    };
+  }catch{if(anchor.isConnected)anchor.nextElementSibling.textContent='Could not verify this plan. Reload the workspace before printing.';}
+}
+$('queue').onclick=()=>switchView(false);
+$('missing').onclick=()=>switchView(true);
+$('filter').onchange=reset;
+$('query').oninput=reset;
+$('prev').onclick=()=>{page--;render();};
+$('next').onclick=()=>{page++;render();};
+$('budget').onclick=chooseBudget;
+$('review').onclick=reviewPlan;
+$('guide').onclick=()=>popup('How ranking works',`<h3>Relative priority</h3><p>Peak load divided by rated capacity gives the loading ratio. With at least three observed peers, the engineering score combines loading (80%) with excess over the peer median (20%).</p>
+<h3>Anomaly adjustment</h3><p>Isolation Forest compares loading across the observed fleet. Above 80% loading it can add up to 15% of the remaining score range. Ties use asset ID.</p>
+<h3>Limits</h3><p>Scores order inspections. They do not estimate failure probability or confirm a fault. Missing peaks remain unscored. Engineer approval is required.</p>
+${offline?`<p>Cutoff ${esc(data.cutoff)}. The stress test adjusts peaks by up to 5% across eight scenarios. It measures shortlist stability only.</p>`:'<p>All demo readings and IDs are generated.</p>'}`);
+async function start(){
+  try{
+    data=offline||await api('transformers');
+    rows=data.ranking;
+    if(!Array.isArray(rows)||!rows.length||(!offline&&data.data_mode!=='synthetic'))throw Error();
+    scored=rows.filter(a=>a.hybrid_score!==null);
+    unknown=rows.filter(a=>a.hybrid_score===null);
+    overview();render();
+    $('state').hidden=true;$('desk').hidden=false;
+  }catch{
+    $('state').innerHTML='Rankings unavailable. <button class="secondary" id="retry">Retry</button>';
+    $('retry').onclick=()=>location.reload();
+  }
+}
+start();

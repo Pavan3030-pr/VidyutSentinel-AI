@@ -1,20 +1,22 @@
 # VidyutSentinel AI
 
-Decision support for distribution transformer maintenance.
+Plan transformer inspections within a fixed capacity. Review peak loading, see how anomaly scores affect priority, separate missing readings and print a shortlist for an engineer.
+
+## Choose a workspace
+
+- **Synthetic demo** — start the services below and visit http://127.0.0.1:8080/. The server verifies the shortlist before printing. Demo assets and loads are generated.
+- **Private Mac workflow** — use Python 3.12 and open **Validate on Mac.command** from the extracted project. Setup installs dependencies in an isolated environment before selecting files. [Private validation guide](docs/private-validation.md)
+- **Verification** — GitHub Actions runs the Python suite, Java tests, cross-service checks and a Chromium workflow covering desktop and mobile layouts, budget changes, unavailable rankings and print mode.
 
 ## Development
 
-Python 3.12 ML service and Java 21 Spring Boot inspection API. The React UI is planned.
+Python 3.12 ML service and Java 21 Spring Boot inspection API. Spring serves the HTML, CSS and JavaScript directly. The local validator embeds the same interface into a standalone offline report.
 
 From `ml-service`, install the dependencies with `python -m pip install -r requirements.txt` and run `python -m unittest discover -s tests -v`. CI runs the synthetic tests with pinned ML dependencies.
 
-## Implemented core
+## How ranking works
 
-- M1–M4: secure canonical ingestion, data audit and deterministic features.
-- M5: normalized-loading and engineering baselines.
-- M6: aggregate local maintenance-note analysis (no asset-level crosswalk).
-- M7: snapshot-relative Isolation Forest anomaly model.
-- M8: hybrid ranking, explicit unknown-data review and exact candidate coverage checks; local CLI.
+The scoring pipeline compares peak load with rated capacity and same-rating peers. A bounded Isolation Forest adjustment prioritizes unusual elevated loads. Assets without readings are routed to data review. Work-note analysis is aggregate only. Private reports include a sensitivity check across eight load scenarios.
 
 See [ranking contract](docs/ranking.md), [ingestion contract](docs/ingestion.md) and [product quality](docs/product-quality.md). Real utility files must be mapped and unit-checked locally; the canonical schemas are not confirmed organizer schemas. The local CLI produces an internal JSON result, not an official-format submission. Scores are relative priorities, never calibrated failure probabilities.
 

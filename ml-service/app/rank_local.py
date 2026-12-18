@@ -24,10 +24,11 @@ def run_local(master,loading,candidates,output,expected_count=329, notes=None, o
     paths = dict(master=master, loading=loading, candidates=candidates, notes=notes, outcomes=outcomes)
     paths = {k:outside_repository(v) for k,v in paths.items() if v is not None}
     with prepared(paths, outside_repository(mapping) if mapping else None, output.parent) as inputs:
-        return _run(**inputs,output=output,expected_count=expected_count,expected_assets=expected_assets)
+        return _run(**inputs,output=output,expected_count=expected_count,expected_assets=expected_assets,
+                    mapping_path=outside_repository(mapping) if mapping else None)
 
 
-def _run(master, loading, candidates, output, expected_count, expected_assets, notes=None, outcomes=None):
+def _run(master, loading, candidates, output, expected_count, expected_assets, notes=None, outcomes=None, mapping_path=None):
     data=run_pipeline(master,loading,CUTOFF)
     ids=[row["asset_id"].strip() for row in read_rows(candidates,("asset_id",))]
     if not ids or not data["features"]:
@@ -43,6 +44,12 @@ def _run(master, loading, candidates, output, expected_count, expected_assets, n
               "sensitivity":sensitivity(ranking),
               "evaluation":evaluate(ranking, outside_repository(outcomes) if outcomes else None, CUTOFF),
               "fleet_notes":analyze_notes(outside_repository(notes), CUTOFF) if notes else None}
+    if mapping_path:
+        mapping_spec=json.loads(mapping_path.read_text(encoding="utf-8"))
+        report["provenance"]["mapping"]=mapping_spec
+        if "snapshot_month" in mapping_spec.get("loading",{}):
+            report["quality"]["monthly"]=True
+            report["quality"]["older_than_30_days"]=None
     payload=json.dumps(report,
                        allow_nan=False,indent=2)
     # Refuse overwrite, and restrict permissions on POSIX. No data is sent anywhere.

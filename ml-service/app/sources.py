@@ -6,7 +6,7 @@ from datetime import datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from .ingestion import number
+from .ingestion import number, read_rows
 
 FIELDS = {
     "master": ("asset_id", "rated_kva"),
@@ -57,15 +57,21 @@ def rows(path, sheet, requested):
             yield from csv.reader(stream, strict=True)
 
 
-def convert(name, path, dest, spec):
+def convert(name, path, dest, spec, ratings=None):
     fields = FIELDS[name]
-    if not isinstance(spec, dict) or set(spec)-{"columns", "sheet", "unit"}:
+    if not isinstance(spec, dict) or set(spec)-{"columns", "sheet", "unit", "snapshot_month"}:
         raise ValueError("Unknown mapping option")
     columns = spec.get("columns", {})
     if not isinstance(columns, dict) or set(columns)-set(fields):
         raise ValueError("Unknown target column")
     unit = spec.get("unit", "kVA")
-    if unit not in ("kVA", "VA", "MVA") or ("unit" in spec and name not in ("master","loading")):
+    monthly = "snapshot_month" in spec
+    if monthly and (name != "loading" or spec["snapshot_month"] != "2026-05" or "observed_on" in columns):
+        raise ValueError("Month must be explicitly confirmed instead of a date mapping")
+    if monthly:
+        fields = ("asset_id","peak_kva")
+    relative = name=="loading" and unit in ("percent","ratio")
+    if (not relative and unit not in ("kVA", "VA", "MVA")) or ("unit" in spec and name not in ("master","loading")):
         raise ValueError("Explicit apparent power units required")
     source = rows(path, spec.get("sheet"), [columns.get(k,k) for k in fields])
     header = next(source, [])
@@ -76,7 +82,7 @@ def convert(name, path, dest, spec):
         raise ValueError("Ambiguous mapping")
     with dest.open("x",newline="",encoding="utf-8") as stream:
         writer = csv.writer(stream)
-        writer.writerow(fields)
+        writer.writerow(FIELDS[name])
         for row in source:
             if all(v is None or v == "" for v in row):
                 continue
@@ -92,8 +98,16 @@ def convert(name, path, dest, spec):
                         raise ValueError("Date without time required")
                     value = value.date().isoformat()
                 if k.endswith("_kva") and value not in (None,""):
-                    value = number(value)*{"kVA":1,"VA":.001,"MVA":1000}[unit]
+                    if relative:
+                        key = str(values[0]).strip()
+                        if not ratings or key not in ratings:
+                            raise ValueError("Relative load needs a known rating")
+                        value = number(value)*ratings[key]/(100 if unit=="percent" else 1)
+                    else:
+                        value = number(value)*{"kVA":1,"VA":.001,"MVA":1000}[unit]
                 values.append(value)
+            if monthly:
+                values.insert(1,"2026-05-31")
             writer.writerow(values)
 
 
@@ -104,8 +118,13 @@ def prepared(paths, mapping, parent):
         raise ValueError("Invalid input mapping")
     with TemporaryDirectory(dir=parent) as folder:
         result = {}
-        for name,path in paths.items():
+        ratings = None
+        for name in sorted(paths,key=lambda n:n!="master"):
+            path=paths[name]
             dest = Path(folder)/(name+".csv")
-            convert(name,path,dest,config.get(name,{}))
+            convert(name,path,dest,config.get(name,{}),ratings)
+            if name=="master":
+                ratings={r["asset_id"].strip():number(r["rated_kva"],True)
+                         for r in read_rows(dest,FIELDS["master"])}
             result[name]=dest
         yield result

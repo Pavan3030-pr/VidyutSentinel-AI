@@ -1,4 +1,4 @@
-name: ML and foundation tests
+name: Inspection workflow
 on: [push, pull_request]
 permissions:
   contents: read
@@ -24,6 +24,7 @@ jobs:
           cache: maven
       - run: mvn -B -ntp verify
         working-directory: backend
+      - run: python -m pip install playwright==1.55.0
       - name: Exercise packaged API against live synthetic ML
         run: |
           (cd ml-service && exec python -m uvicorn app.main:app --host 127.0.0.1 --port 8000) &
@@ -32,3 +33,4 @@ jobs:
           api=$!
           trap 'kill "$api" "$ml" || true' EXIT
           python backend/smoke.py
+          python backend/browser_test.py

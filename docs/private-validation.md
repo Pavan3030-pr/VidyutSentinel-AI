@@ -2,13 +2,21 @@
 
 Use a team-controlled computer. Keep files, reports, mappings and temporary data outside Git, cloud sync and AI tools. Only synthetic data belongs in CI. No organizer schema or breakdown accuracy has been verified by the automated tests.
 
+## Mac folder workflow
+
+1. Keep the whole project folder together. Open Validate on Mac.command with Python 3.12 installed. The launcher is unsigned. The first setup uses the internet for Python packages before any private file is selected.
+2. Choose the local folder containing reference and test subfolders. Use the local data dictionary to select the register, peak readings and candidate files. Confirm that IDs refer to the same assets. Select the actual units. Leave training and validation notifications separate.
+3. Choose the observation date column. Only for a documented undated May 2026 snapshot, the monthly option uses May 31 as the period end and suppresses reading-age estimates. Multiple readings on one asset-date require preprocessing.
+4. Review the generated report in the new Review folder beside your selected folder. Keep the HTML, JSON and printouts private. The report works offline and makes no HTTP requests. The report uses the same Python ranking as the CLI. The printable shortlist is for human review.
+5. Stop if counts, mappings or units disagree with the brief. Investigate missing readings and unmatched IDs. An absent outcome file leaves evaluation unavailable.
+
 ## Inputs
 
 Run the offline CLI from ml-service after installing requirements.txt. Use a private directory for all file arguments. Paths below are illustrative.
 
     python -m app.rank_local --master ~/private/assets.xlsx --loading ~/private/readings.csv --candidates ~/private/assets.xlsx --mapping ~/private/map.json --output ~/private/run.json
 
-Supply a local Parquet file, values-only XLSX or UTF-8 CSV with a single header row. Parquet inputs use the same explicit column mappings without a sheet setting. Supply flat scalar columns and use text for identifiers. Only selected columns are read. Keep training and validation partitions separate. Maintenance notifications alone do not establish verified candidate outcomes. Preserve identifiers as text including leading zeros. Use ISO calendar dates or Excel dates at midnight. Empty peaks remain unknown. Zero is measured. Default units are kVA. Supply the documented source unit for each file. Do not substitute power in kW or percentages. Confirm units and dates against the source documentation before interpreting results.
+Supply a local Parquet file, values-only XLSX or UTF-8 CSV with a single header row. Parquet inputs use the same explicit column mappings without a sheet setting. Supply flat scalar columns and use text for identifiers. Only selected columns are read. Keep training and validation partitions separate. Maintenance notifications alone do not establish verified candidate outcomes. Preserve identifiers as text including leading zeros. Use ISO calendar dates or Excel dates at midnight. Empty peaks remain unknown. Zero is measured. Default units are kVA. Supply the documented source unit for each file. Never substitute kW. For relative loading, explicitly select percent (100 means full rating) or ratio (1 means full rating). Confirm units and dates against the source documentation before interpreting results.
 
 Example private mapping with fictional headers
 
