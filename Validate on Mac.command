@@ -17,5 +17,8 @@ if ! "$py" -I -c 'import pyarrow,sklearn; assert pyarrow.__version__=="24.0.0" a
     echo "Preparing local analysis tools. The first setup requires internet access."
     "$py" -I -m pip --isolated install --only-binary=:all: --disable-pip-version-check -r requirements-ml.txt pyarrow==24.0.0 || fail
 fi
+if [ "${1:-}" = "--terminal" ]; then
+    exec "$py" -I -B -c 'import runpy,sys,os; sys.path.insert(0,os.getcwd()); runpy.run_module("app.terminal",run_name="__main__")'
+fi
 echo "Ready for private analysis. Follow the Mac dialogs."
 exec "$py" -I -B -c 'import runpy,sys,os; sys.path.insert(0,os.getcwd()); runpy.run_module("app.desktop",run_name="__main__")'

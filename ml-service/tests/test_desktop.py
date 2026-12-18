@@ -84,3 +84,21 @@ class DesktopTests(unittest.TestCase):
             page=Path(launch.call_args.args[0][1])
             self.assertTrue(page.is_file())
             self.assertIn('"data_mode": "private"',page.read_text())
+
+    def test_terminal_without_finder(self):
+        from app.terminal import main
+        from unittest.mock import patch
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            dest=root/"Odisha-Private/Problem-4-fixture/statement_4"
+            for role,path in fixture(root).items():
+                folder=dest/("test" if role=="candidates" else "reference")
+                folder.mkdir(exist_ok=True,parents=True)
+                path.rename(folder/path.name)
+            with patch("pathlib.Path.home",return_value=root), \
+                 patch("builtins.input",side_effect=["1","2","4","y"]), \
+                 patch("builtins.print"),patch("app.desktop.subprocess.run") as launch:
+                launch.return_value.returncode=0
+                main()
+            launch.assert_called_once()
+            self.assertTrue(Path(launch.call_args.args[0][1]).is_file())

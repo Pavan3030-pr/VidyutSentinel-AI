@@ -71,11 +71,17 @@ def choose(prompt, options):
 def wizard():
     import pyarrow.parquet as pq
     folder = outside_repository(ask('return POSIX path of (choose folder with prompt "Select the private folder containing reference and test folders")'))
+    return run_folder(folder, choose)
+
+
+def run_folder(folder, pick, terminal=False):
+    import pyarrow.parquet as pq
+    folder = outside_repository(folder)
     paths = [p for p in folder.rglob("*.parquet") if not p.is_symlink() and p.resolve().is_relative_to(folder)]
     config,files={},{}
     roles=[("master","Transformer register"),("loading","Peak load readings"),("candidates","Prediction candidates")]
     if any("train" in p.relative_to(folder).parts for p in paths):
-        if choose("Include pre-cutoff fleet history? Use only a compatible training file, never held-out records.",
+        if pick("Include pre-cutoff fleet history? Use only a compatible training file, never held-out records.",
                   ["Include training notes","Continue without notes"])=="Include training notes":
             roles.append(("notes","Maintenance notifications"))
     for name,role in roles:
@@ -84,7 +90,7 @@ def wizard():
                          and preferred in p.relative_to(folder).parts)
         if not options:
             raise ValueError()
-        path = folder/choose(role+" — choose the correct file from the data dictionary",options)
+        path = folder/pick(role+" — choose the correct file from the data dictionary",options)
         files[name]=path
         columns = pq.read_schema(path).names
         if not columns or len(columns)!=len(set(columns)) or any(len(c)>200 or not c.isprintable() for c in columns):
@@ -97,15 +103,22 @@ def wizard():
             available=[c for c in columns if c not in spec["columns"].values()]
             if field=="observed_on" and name=="loading":
                 available.append("[Documented May 2026 snapshot without dates]")
-            answer=choose(role+" — "+labels[field],available)
+            answer=pick(role+" — "+labels[field],available)
             if answer not in columns:
                 spec["snapshot_month"]="2026-05"
             else:
                 spec["columns"][field]=answer
         if name in ("master","loading"):
-            spec["unit"]=choose(role+" — confirm apparent power units. Cancel for kW or unknown units.",["kVA","VA","MVA"] + (["percent","ratio"] if name=="loading" else []))
+            spec["unit"]=pick(role+" — confirm apparent power units. Cancel for kW or unknown units.",["kVA","VA","MVA"] + (["percent","ratio"] if name=="loading" else []))
         config[name]=spec
-    ask('display dialog "Confirm matching identifiers, reading dates and units against the local data dictionary. Reports stay in your private folder." buttons {"Cancel","Run checks"} default button 2 cancel button 1')
+    if terminal:
+        for name,spec in config.items():
+            print(name,ascii(spec))
+        if input("Confirm these IDs, dates and units against the local dictionary. Run checks? [y/N] ").strip().lower() not in ("yes","y"):
+            raise SystemExit("Cancelled")
+        print("Checking coverage, ranking candidates and running stability tests…",flush=True)
+    else:
+        ask('display dialog "Confirm matching identifiers, reading dates and units against the local data dictionary. Reports stay in your private folder." buttons {"Cancel","Run checks"} default button 2 cancel button 1')
     out=Path(mkdtemp(prefix="Review-",dir=folder.parent))
     try:
         page=build(files,config,out)
@@ -113,7 +126,12 @@ def wizard():
         if not any(out.iterdir()):
             out.rmdir()
         raise
-    subprocess.run(["/usr/bin/open",str(page)],check=True)
+    if terminal:
+        print("Report saved locally in",page)
+        if subprocess.run(["/usr/bin/open",str(page)]).returncode:
+            print("Open the saved HTML page directly.")
+    else:
+        subprocess.run(["/usr/bin/open",str(page)],check=True)
 
 
 if __name__ == "__main__":
