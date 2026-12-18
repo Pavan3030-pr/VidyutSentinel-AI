@@ -1,5 +1,7 @@
 # VidyutSentinel AI
 
+ 
+[Open the synthetic planner](https://vidyutsentinel.vercel.app/) · [Technical note](docs/technical-note.md)
 Plan transformer inspections within a fixed capacity. Review peak loading, see how anomaly scores affect priority, separate missing readings and print a shortlist for an engineer.
 
 ## Choose a workspace
@@ -40,3 +42,9 @@ Run the synthetic service from ml-service with `python -m uvicorn app.main:app -
 | /api/v1/inspection-plan?budget=20 | Shortlist, ties at the boundary, above-rating count and unused slots |
 
 The demonstration accepts budgets from 1 to 329. Unscored transformers never consume inspection slots. Invalid budgets return 400, missing IDs return 404 and an unavailable or invalid model response returns 503. Keep organizer files in the offline workflow. No real inputs are accepted by this demo.
+
+## Hosting and private validation
+
+The public site uses a generated ML snapshot and server-side Vercel functions. Reproduce the source bundle with `python hosting/build.py /tmp/vidyut-release` in a fresh destination after installing the ML requirements. Only synthetic assets belong in this bundle. The Dockerfile packages the full Spring Boot and Python services separately.
+
+The Mac launcher can also summarize compatible training notifications. Review mapped fields against the data dictionary and keep held-out notifications separate. Printed schedules assume identical visit durations. All cost and benefit inputs are editable examples.
