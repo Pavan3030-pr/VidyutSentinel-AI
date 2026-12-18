@@ -15,6 +15,7 @@ with sync_playwright() as p:
     page.on("request",lambda req:requests.append(req.url))
     page.goto(url)
     page.wait_for_selector("tr.chosen")
+    assert page.inner_text("#mode")=="Synthetic demo"
     for width in (320,390,768,900,1024,1366):
         page.set_viewport_size({"width":width,"height":850})
         assert page.evaluate("document.documentElement.scrollWidth")<=width,width

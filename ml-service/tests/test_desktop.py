@@ -56,3 +56,31 @@ class DesktopTests(unittest.TestCase):
                 with prepared(fixture(root),cfg,root):
                     self.fail("Ambiguous date policy accepted")
 
+
+    def test_wizard_with_mock_mac_dialogs(self):
+        from unittest.mock import patch
+        from app.desktop import wizard
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            folder=root/"fixture"
+            folder.mkdir()
+            paths=fixture(folder)
+            for name,path in paths.items():
+                sub=folder/("test" if name=="candidates" else "reference")
+                sub.mkdir(exist_ok=True)
+                path.rename(sub/path.name)
+            choices=iter(["reference/master.parquet","asset_id","rated_kva","kVA",
+                          "reference/loading.parquet","asset_id",
+                          "[Documented May 2026 snapshot without dates]","peak_kva",
+                          "percent","test/candidates.parquet","asset_id"])
+            def pick(prompt,options):
+                answer=next(choices)
+                self.assertIn(answer,options)
+                return answer
+            with patch("app.desktop.ask",side_effect=[str(folder),""]), \
+                 patch("app.desktop.choose",side_effect=pick), \
+                 patch("app.desktop.subprocess.run") as launch:
+                wizard()
+            page=Path(launch.call_args.args[0][1])
+            self.assertTrue(page.is_file())
+            self.assertIn('"data_mode": "private"',page.read_text())

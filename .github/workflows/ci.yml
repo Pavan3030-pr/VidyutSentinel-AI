@@ -34,3 +34,5 @@ jobs:
           trap 'kill "$api" "$ml" || true' EXIT
           python backend/smoke.py
           python backend/browser_test.py
+          (cd ml-service && python -c 'from app.desktop import standalone; from app.main import demo; print(standalone(demo()))') > "$RUNNER_TEMP/demo.html"
+          python backend/browser_test.py "file://$RUNNER_TEMP/demo.html"

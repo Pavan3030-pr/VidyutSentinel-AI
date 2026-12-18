@@ -36,7 +36,7 @@ function overview(){
   $('showOver').onclick=()=>switchView(false,'over');
   $('showMissing').onclick=()=>switchView(true);
   $('missingCount').textContent=unknown.length;
-  $('mode').textContent=offline?'Private · Offline':'Synthetic demo';
+  $('mode').textContent=data.data_mode==='private'?'Private · Offline':'Synthetic demo';
   const q=data.quality;
   if(q?.review_required || q?.monthly){
     $('caution').hidden=false;
@@ -175,7 +175,7 @@ $('review').onclick=reviewPlan;
 $('guide').onclick=()=>popup('How ranking works',`<h3>Relative priority</h3><p>Peak load divided by rated capacity gives the loading ratio. With at least three observed peers, the engineering score combines loading (80%) with excess over the peer median (20%).</p>
 <h3>Anomaly adjustment</h3><p>Isolation Forest compares loading across the observed fleet. Above 80% loading it can add up to 15% of the remaining score range. Ties use asset ID.</p>
 <h3>Limits</h3><p>Scores order inspections. They do not estimate failure probability or confirm a fault. Missing peaks remain unscored. Engineer approval is required.</p>
-${offline?`<p>Cutoff ${esc(data.cutoff)}. The stress test adjusts peaks by up to 5% across eight scenarios. It measures shortlist stability only.</p>`:'<p>All demo readings and IDs are generated.</p>'}`);
+${data.data_mode==="private"?`<p>Cutoff ${esc(data.cutoff)}. The stress test adjusts peaks by up to 5% across eight scenarios. It measures shortlist stability only.</p>`:'<p>All demo readings and IDs are generated.</p>'}`);
 async function start(){
   try{
     data=offline||await api('transformers');
