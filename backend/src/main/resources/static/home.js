@@ -46,4 +46,4 @@ ${repeat(4,i=>bushing(160+i*48,174+i*22,.62))}
 </g>
 <g stroke="#7349b4" fill="none" stroke-width="1.2"><path d="M200 114H125L87 76H23M204 316H70L25 271M456 156H529L563 122"/></g>
 ${[[200,114],[204,316],[456,156]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="9" fill="#ec7840" opacity=".28"/><circle cx="${x}" cy="${y}" r="5" fill="#de6229" stroke="white" stroke-width="2"/>`).join('')}
-<g fill="#574b70" font-size="13" font-family="monospace"><text x="22" y="65">Bushings</text><text x="19" y="259">Cooling fins</text><text x="570" y="112" text-anchor="end">Conservator</text></g>`;
+<g fill="#574b70" font-size="13" font-family="monospace"><text x="22" y="65">Bushings</text><text x="9" y="242">Cooling<tspan x="9" dy="15">fins</tspan></text><text x="570" y="112" text-anchor="end">Conservator</text></g>`;
