@@ -27,3 +27,17 @@ test('CSV quotes special characters and neutralizes formula prefixes',()=>{
   const {planCsv}=require('./src/main/resources/static/scenario.js');
   assert.equal(planCsv([['a,"b',' =1+1','001',2]]),'"a,""b","\' =1+1","001","2"\r\n');
 });
+
+test('comparison shows exact swaps, base ties, unused capacity and unknowns',()=>{
+  const {compareSelection}=require('./src/main/resources/static/scenario.js');
+  const rows=[['C',4,8],['A',5,5],['B',5,5],['D',null,null]].map(([asset_id,engineering_score,hybrid_score],i)=>({asset_id,engineering_score,hybrid_score,rank:i+1}));
+  const x=compareSelection(rows,2);
+  assert.equal(x.retained,1);
+  assert.equal(x.entered[0].asset_id,'C');
+  assert.equal(x.left[0].asset_id,'B');
+  assert.equal(x.next.asset_id,'B');
+  assert.equal(x.moved.length,2);
+  assert.equal(compareSelection(rows,4).retained,3);
+  assert.equal(compareSelection(rows,4).next,undefined);
+  assert.deepEqual(compareSelection([],20).selected,[]);
+});

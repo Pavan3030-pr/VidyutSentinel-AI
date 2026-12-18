@@ -14,6 +14,7 @@ from .baselines import rank_scores
 from .notes import mention_status
 from .rank_local import CUTOFF
 from .replay import replay
+from .locked import seal
 
 def day(value):
     if isinstance(value, datetime):
@@ -101,6 +102,8 @@ def score(ids,events,loads,cutoff):
                  reason_codes=[],recommended_review="data_collection" if base is None else "engineer_triage")
         if age is not None:
             features.append((row,[len(days),age,burden]))
+        row["recent_activity"]=[dict(date=d.isoformat(),weight=round(days[d],3))
+                                for d in sorted(days,reverse=True)[:3]]
         result.append(row)
     status="insufficient_reference"
     if len(features)>=20 and len({tuple(x) for _,x in features})>1:
@@ -224,13 +227,16 @@ def prepare(paths):
                 elif key in ids:
                     loads[key]=max(loads.get(key,0),p/k)
     ranked,status=score(ids,events,loads,cutoff)
-    return dict(data_mode="private",history_mode=True,input_issues=dict(issues),model_status=status,cutoff=cutoff.isoformat(),
+    payload=dict(forecast_window=[a.isoformat(),b.isoformat()] if windows else None,
+                data_mode="private",history_mode=True,input_issues=dict(issues),model_status=status,cutoff=cutoff.isoformat(),
                 replay=replay(events,cutoff,score),
                 ranking=ranked,excluded_future=excluded,linked_loads=len(loads),
                 fleet_loading_keys=len(fleet),fleet_above=sum(x>1 for x in fleet.values()),
                 evaluation={"status":"unavailable_without_verified_outcomes"},
                 fleet_notes=dict(notifications=sum(types.values()),event_counts=dict(types),
                                  keyword_mentions=dict(mentions),missing_notes=missing))
+    payload["ranking_digest"]=seal(payload)
+    return payload
 
 
 def save(payload,dest,template):

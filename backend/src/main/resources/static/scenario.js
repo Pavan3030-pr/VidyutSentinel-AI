@@ -94,4 +94,18 @@ function planCsv(table){
   }
   return table.map(row=>row.map(quote).join(',')).join('\r\n')+'\r\n';
 }
-if(typeof module!=='undefined')module.exports={model,schedule,planCsv};
+if(typeof module!=='undefined')module.exports={model,schedule,planCsv,compareSelection};
+
+// Neither ranking is allowed to spend slots on missing evidence.
+function compareSelection(rows,limit){
+  const known=rows.filter(r=>Number.isFinite(r.hybrid_score));
+  const base=known.slice().sort((a,b)=>b.engineering_score-a.engineering_score||
+    (a.asset_id<b.asset_id?-1:a.asset_id>b.asset_id?1:0));
+  const baseline=new Map(base.map((r,i)=>[r.asset_id,i+1]));
+  const selected=known.slice(0,limit), ids=new Set(selected.map(r=>r.asset_id));
+  const entered=selected.filter(r=>baseline.get(r.asset_id)>limit);
+  const left=base.slice(0,limit).filter(r=>!ids.has(r.asset_id));
+  const moved=selected.filter(r=>baseline.get(r.asset_id)!==r.rank);
+  const next=known[limit];
+  return {baseline,entered,left,moved,selected,next,retained:selected.length-entered.length};
+}

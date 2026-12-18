@@ -54,3 +54,7 @@ The demonstration accepts budgets from 1 to 329. Unscored transformers never con
 The public site uses a generated ML snapshot and server-side Vercel functions. Reproduce the source bundle with `python hosting/build.py /tmp/vidyut-release` in a fresh destination after installing the ML requirements. Only synthetic assets belong in this bundle. The Dockerfile packages the full Spring Boot and Python services separately.
 
 The Mac launcher can also summarize compatible training notifications. Review mapped fields against the data dictionary and keep held-out notifications separate. Printed schedules assume identical visit durations. All cost and benefit inputs are editable examples.
+
+## Inspect the decision
+
+Use **Compare rankings** to see which units enter or leave the shortlist when the anomaly adjustment is applied. Choose a transformer in the comparison to inspect its evidence. **Review plan** previews each crew's visits by day before export. The private history workflow can also evaluate a saved ranking against a separately authorized complete outcome file. See [private validation](docs/private-validation.md) for safeguards and limitations.

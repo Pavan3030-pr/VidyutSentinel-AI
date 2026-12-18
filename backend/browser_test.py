@@ -40,6 +40,11 @@ with sync_playwright() as p:
     for width in (320,390,768,900,1024,1366):
         page.set_viewport_size({"width":width,"height":850})
         assert page.evaluate("document.documentElement.scrollWidth")<=width,width
+    page.click("#compare")
+    assert "At the inspection cutoff" in page.inner_text("#content")
+    assert "No verified breakdown results" in page.inner_text("#content")
+    assert page.evaluate("document.querySelector('#modal').scrollWidth<=document.querySelector('#modal').clientWidth")
+    page.keyboard.press("Escape")
     page.click("#business")
     page.fill("#s-yield","0")
     assert "Undefined" in page.inner_text("#economics")
@@ -75,6 +80,9 @@ with sync_playwright() as p:
     page.click("#review")
     page.wait_for_selector("#print")
     assert "5 selected" in page.inner_text("#content")
+    assert page.locator("#crewList div").count()==3
+    page.select_option("#crewPick","2")
+    assert page.locator("#crewList div").count()==2
     with page.expect_download() as download:
         page.click("#csv")
     import csv
@@ -122,6 +130,10 @@ with sync_playwright() as p:
                 assert "5 / 20" in page.inner_text("#content")
                 assert page.evaluate("document.documentElement.scrollWidth")<=width
                 page.keyboard.press("Escape")
+            assert "Latest activity" in page.inner_text("#detail")
+            page.click("#compare")
+            assert "Compare rankings" in page.inner_text("#content")
+            page.keyboard.press("Escape")
             page.click("#missing")
             assert "Evidence unavailable" in page.inner_text("#detail")
         assert not any(x.startswith("http") for x in requests)

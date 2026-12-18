@@ -68,3 +68,13 @@ Windows with 20 or fewer eligible units or zero repeat records are omitted. Spar
 ### Identifier checks
 
 The private planner keeps leading zeros on text IDs. Exact whole numeric IDs can match integer IDs. Fractional, missing and unsafe floating-point IDs are excluded from affected history and reading calculations. The banner reports issue counts by field, so one reading can contribute to more than one count. Invalid dates or loading values are excluded. Check source coverage before interpreting a ranking. Missing, ambiguous or duplicate candidate IDs stop the run. No replacement IDs are generated.
+
+## Optional outcome evaluation after scoring
+
+Keep the original Review folder private. The automatic history report now saves the candidate forecast window and a SHA-256 checksum of the ranking, cutoff and window. This detects accidental edits. It does not prove when the ranking was created or who supplied labels.
+
+Only when authorized, place a separately verified file named `verified-outcomes.csv` beside that folder's `report.json`. Use the five headers `asset_id,window_start,window_end,breakdown,link_verified` and exactly one row per candidate, ISO dates matching the forecast, binary breakdown values and 1 for every verified identity link. Never treat the absence of a notification as a confirmed negative. Do not rename validation logs as outcomes.
+
+From the project directory run `bash "Validate on Mac.command" --evaluate` and select the original ranking if prompted. This path reads the saved ranking and the supplied outcomes without retraining. It writes a separate Evaluation folder. Open Compare rankings for the fixed top-20 comparison against the base score without the anomaly adjustment. JSON also includes budgets 5, 10 and 50. Precision uses inspected units and recall retains every confirmed breakdown in the cohort. No positives means recall and NDCG are undefined.
+
+Without a verified outcome file use the normal terminal launcher. The comparison then measures shortlist changes only. Crew schedule previews are filtered by crew, while both exports contain the full reviewed plan.

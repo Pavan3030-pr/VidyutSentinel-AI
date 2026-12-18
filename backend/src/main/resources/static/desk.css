@@ -82,3 +82,22 @@ dialog h3,dialog .primary{margin-top:20px}dialog .primary{width:100%}
 @media(max-width:1050px){header .wrap{gap:14px}nav{gap:14px}}
 @media(max-width:940px){header .wrap{flex-wrap:wrap;height:auto;padding-top:12px}nav{order:3;width:100%;height:44px;overflow:auto;white-space:nowrap}}
 @media(max-width:560px){nav{display:grid;grid-template-columns:1fr 1fr;height:76px;gap:0 10px}nav button{text-align:left}.result .line{flex-wrap:wrap;gap:4px}.result .score{font-size:24px}}
+.actions{flex-wrap:wrap}
+#compare{color:var(--violet);padding:10px 9px;border-radius:8px}
+#compare:hover,.jump:hover{background:var(--light)}
+.compareGrid{display:grid;grid-template-columns:minmax(0,1.4fr) 1fr 1fr;gap:9px;padding:12px 0;align-items:center;font-size:13px}
+.compareGrid>*{overflow-wrap:anywhere}
+.compareGrid b{font-size:11px;color:var(--dim)}
+.compareGrid.stats{grid-template-columns:repeat(3,1fr);background:#f2eefb;text-align:center;border-radius:10px;margin:16px 0;gap:2px;padding:16px 4px}
+.stats strong{font-size:25px;color:var(--violet)}
+.jump{color:var(--violet);text-align:left;text-decoration:underline;text-underline-offset:3px;min-height:32px}
+.fine,.verified{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+#roster label{font-weight:650;margin-right:12px}
+#crewPick{height:37px}
+#crewList{max-height:150px;overflow:auto;margin:10px 0;border-block:1px solid var(--line)}
+#crewList div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 3px;font-size:13px}
+#crewList div span{white-space:nowrap;color:var(--dim)}
+#crewList b,.art h2,.result{overflow-wrap:anywhere}
+#csv{margin:12px 14px 0 0}
+.activity{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
+@media(max-width:580px){#compare{order:3;width:100%;border:1px solid var(--line);height:38px}.actions button{min-width:0}.compareGrid{font-size:12px}dialog{padding:18px}.stats span{font-size:11px}}

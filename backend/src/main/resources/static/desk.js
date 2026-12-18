@@ -173,11 +173,13 @@ async function reviewPlan(){
     <div class="result"><strong>${quantity(days,'workday')} · ${quantity(crews,'crew')}</strong>
     <p>Up to ${quantity(visits,'visit')} per crew daily. Assignments balance visit counts in priority order. Travel and shift constraints require local review.</p>
     <p>Estimated visit cost · ${rupees(selected.length*scenario.cost)} at ${rupees(scenario.cost)} each</p></div>
+    <section id="roster"></section>
     <p>Export a review copy or print it to PDF. This action does not dispatch a crew.</p>
     <button class="primary" id="print" ${selected.length?'':'disabled'}>Print plan / Save PDF</button>
     <button class="secondary" id="csv" ${selected.length?'':'disabled'}>Save CSV</button>
     <button class="textlink" id="see">View selected units →</button>`);
     anchor.nextElementSibling.remove();
+    crewSheet(selected,shifts);
     $('see').onclick=()=>{$('modal').close();switchView(false,'plan');};
     $('csv').onclick=()=>{
       const table=[['Source','Rank','Transformer ID',data.history_mode?'Event days':'Peak load (%)','Priority','Day','Crew','Visit','Approval']];
@@ -201,6 +203,7 @@ $('prev').onclick=()=>{page--;render();};
 $('next').onclick=()=>{page++;render();};
 $('budget').onclick=chooseBudget;
 $('review').onclick=reviewPlan;
+$('compare').onclick=comparePlan;
 $('guide').onclick=()=>popup('How ranking works',`<h3>Relative priority</h3><p>Peak load divided by rated capacity gives the loading ratio. With at least three observed peers, the engineering score combines loading (80%) with excess over the peer median (20%).</p>
 <h3>Anomaly adjustment</h3><p>Isolation Forest compares loading across the observed fleet. Above 80% loading it can add up to 15% of the remaining score range. Ties use asset ID.</p>
 <h3>Limits</h3><p>Scores order inspections. They do not estimate failure probability or confirm a fault. Missing peaks remain unscored. Engineer approval is required.</p>
@@ -262,8 +265,62 @@ function historyDetail(a){
     <div class="key">Base score <b>${a.engineering_score.toFixed(2)}</b></div>
     <div class="key orange">Anomaly adjustment <b>+${a.anomaly_bonus.toFixed(2)}</b></div>
     <hr><h3>Maintenance evidence</h3><p>${a.history_days} distinct event days. ${a.last_days===null?'No recent record.':'Last event '+a.last_days+' days before cutoff.'}</p>
+    ${a.recent_activity?.length?'<h3>Latest activity</h3>'+a.recent_activity.map(d=>`<div class="activity"><span>${esc(d.date)}</span><b>Weight ${d.weight.toFixed(2)}</b></div>`).join('')+'<p>Strongest event per day, before the age adjustment.</p>':''}
     <p>${a.loading_score===null?'No linked peak reading.':'Peak load '+pct(a.loading_score)+' of rating.'}</p>
     <hr><h3>${a.rank<=budget?'In the inspection plan':'Outside the current plan'}</h3><p>Review the latest work order and confirm the current condition before dispatch.</p>`}
     <button id="return" class="secondary">Back to queue ↑</button></div>`;
   $('return').onclick=()=>document.querySelector('tr.chosen button')?.focus();
+}
+
+function evaluationPanel(){
+  const e=data.evaluation;
+  if(!e?.by_budget?.['20']?.base)return '<p class="fine">No verified breakdown results for this report. Changes in rank alone cannot establish accuracy.</p>';
+  const format=n=>n==null?'Unavailable':(100*n).toFixed(1)+'%';
+  const scores=e.by_budget['20'], h=scores.hybrid, b=scores.base;
+  return `<section class="verified"><h3>Breakdown outcomes · fixed top 20</h3>
+  <p>${esc(e.window[0])} to ${esc(e.window[1])} · User-supplied labels</p>
+  <div class="compareGrid"><b>Measure</b><b>Base</b><b>Adjusted</b>
+  <span>Hits</span><strong>${b.hits}</strong><strong>${h.hits}</strong>
+  <span>Precision</span><strong>${format(b.precision)}</strong><strong>${format(h.precision)}</strong>
+  <span>Recall</span><strong>${format(b.recall)}</strong><strong>${format(h.recall)}</strong>
+  <span>NDCG</span><strong>${format(b.ndcg)}</strong><strong>${format(h.ndcg)}</strong></div>
+  <p>${h.inspected} inspected · ${h.positives} total breakdowns, including ${h.unscored_positives} among unscored units. Recall includes those misses. NDCG gives more credit for earlier hits.</p>
+  <p>Fixed evaluation budget, independent of your current plan. Ranking checksum ${esc(data.ranking_digest.slice(0,12))}</p></section>`;
+}
+function comparePlan(){
+  const {baseline,entered,left,moved,selected,next,retained}=compareSelection(rows,budget);
+  function changes(title,items){
+    if(!items.length)return '';
+    return `<h3>${title}</h3><div class="compareGrid"><b>Transformer</b><b>Base rank</b><b>New rank</b>
+      ${items.map(r=>`<button class="jump" data-rank="${r.rank}">${esc(r.asset_id)}</button><span>${baseline.get(r.asset_id)}</span><strong>${r.rank}</strong>`).join('')}</div>`;
+  }
+  const last=selected.at(-1);
+  popup('Compare rankings',`<p>Same ${quantity(budget,'slot')}, same readings. The base ranking removes the anomaly adjustment. Ties use transformer ID.</p>
+    <div class="compareGrid stats"><strong>${retained}</strong><strong>${entered.length}</strong><strong>${moved.length}</strong><span>In both</span><span>New picks</span><span>Rank shifts¹</span></div>
+    <p>¹ Selected units whose position changed, including new picks. ${unknown.length} with missing evidence stay out of both lists.</p>
+    ${last&&next?`<div class="result"><b>At the inspection cutoff</b><p>Last in · ${esc(last.asset_id)} (${last.hybrid_score.toFixed(3)})<br>Next out · ${esc(next.asset_id)} (${next.hybrid_score.toFixed(3)})</p><p>${last.hybrid_score===next.hybrid_score?'Exact tie. Review both records.':'Score gap '+(last.hybrid_score-next.hybrid_score).toFixed(3)+' points. Scores are relative priorities.'}</p></div>`:'<p>All scored units fit within capacity.</p>'}
+    ${changes('Added by the adjustment',entered)}${changes('Moved outside the plan',left)}
+    ${changes('Largest shifts within the plan',moved.filter(r=>baseline.get(r.asset_id)<=budget).sort((a,b)=>Math.abs(b.rank-baseline.get(b.asset_id))-Math.abs(a.rank-baseline.get(a.asset_id))).slice(0,5))}
+    ${evaluationPanel()}`);
+  $('content').querySelectorAll('.jump').forEach(btn=>btn.onclick=()=>{
+    const target=scored[Number(btn.dataset.rank)-1];
+    $('modal').close();switchView(false);
+    page=Math.floor((target.rank-1)/size);current=target;render();
+    $('detail').focus();
+  });
+}
+function crewSheet(selected,shifts){
+  const count=Math.min(crews,selected.length);
+  if(!count)return;
+  $('roster').innerHTML=`<label for="crewPick">Crew schedule</label>
+    <select id="crewPick">${Array.from({length:count},(_,i)=>`<option value="${i+1}">Crew ${i+1}</option>`).join('')}</select>
+    <div id="crewList" tabindex="0" role="region" aria-label="Assigned visits"></div>
+    <p>CSV and PDF include every crew.</p>`;
+  const show=()=>{
+    const crew=Number($('crewPick').value);
+    $('crewList').innerHTML=selected.map((r,i)=>shifts[i].crew===crew?
+      `<div><span>Day ${shifts[i].day} · Visit ${shifts[i].visit}</span><b>${esc(r.asset_id)}</b></div>`:'').join('');
+    $('crewList').scrollTop=0;
+  };
+  $('crewPick').onchange=show;show();
 }

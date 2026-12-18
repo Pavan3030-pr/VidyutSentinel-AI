@@ -35,9 +35,32 @@ def pick(prompt, options):
             return options[int(choice)-1]
 
 
+def assess_saved(root):
+    from .locked import assess
+    from .desktop import standalone
+    from .history import save
+    from tempfile import mkdtemp
+    import subprocess
+    reports=sorted(p for p in root.glob("Problem-4-*/Review-*/report.json")
+                   if p.is_file() and p.resolve().is_relative_to(root.resolve()) and not p.is_symlink())
+    if not reports:
+        raise ValueError("Generate a private history report first.")
+    report=Path(pick("Choose the original saved ranking",[str(p) for p in reports]))
+    labels=report.parent/"verified-outcomes.csv"
+    if not labels.is_file() or labels.is_symlink():
+        raise ValueError("Expected verified-outcomes.csv beside the selected report. Never substitute notification logs.")
+    payload=assess(report,labels)
+    dest=Path(mkdtemp(prefix="Evaluation-",dir=report.parent.parent))
+    page=save(payload,dest,standalone)
+    print("Saved private evaluation in",page)
+    subprocess.run(["/usr/bin/open",str(page)],check=True)
+
+
 def main():
     os.umask(0o077)
     root=Path.home()/"Odisha-Private"
+    if os.environ.get("VIDYUT_EVALUATE")=="1":
+        return assess_saved(root)
     folders=sorted(p for p in root.glob("Problem-4-*/statement_4")
                    if p.is_dir() and p.resolve().is_relative_to(root.resolve()))
     if not folders:
