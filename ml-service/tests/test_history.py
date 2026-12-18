@@ -64,3 +64,38 @@ class HistoryTests(TestCase):
                                          event_type=["breakdown"],work_note=["Oil leak"])),train)
             with self.assertRaises(ValueError):
                 prepare(paths)
+
+    def test_lossless_keys(self):
+        from app.history import identifier
+        from decimal import Decimal
+        for x in (7,7.,Decimal("7.0"),b"7"," 7 "):
+            self.assertEqual(identifier(x),"7")
+        self.assertEqual(identifier("007"),"007")
+        for x in (None,True," ",b"\xff",float("nan"),float("inf"),2.5,float(2**53)):
+            self.assertIsNone(identifier(x))
+        self.assertIsNone(identifier(float(2**24),32))
+
+    def test_nullable_history_and_loading(self):
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            paths=example(root)
+            def replace(part,values):
+                path=root/part/"fixture.parquet"
+                tab=pq.read_table(path)
+                pq.write_table(tab.set_column(0,tab.column_names[0],pa.array(values)),path)
+            replace("test",[float(i) for i in range(329)])
+            replace("train",[None,1.0,2.5]+[float(i) for i in range(3,303)])
+            replace("reference",[" ","other"])
+            payload=prepare(paths)
+            rows={r["asset_id"]:r for r in payload["ranking"]}
+            self.assertEqual(len(rows),329)
+            self.assertEqual(rows["1"]["history_days"],1)
+            self.assertIsNone(rows["0"]["hybrid_score"])
+            self.assertEqual(payload["input_issues"],{"history_id":2,"fleet_id":1})
+            self.assertEqual(payload["fleet_loading_keys"],1)
+            replace("test",[None]+list(range(1,329)))
+            with self.assertRaisesRegex(ValueError,"Candidate ID"):
+                prepare(paths)
+            replace("test",[0.,0.]+[float(i) for i in range(2,329)])
+            with self.assertRaisesRegex(ValueError,"Repeated candidate"):
+                prepare(paths)

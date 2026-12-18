@@ -229,6 +229,10 @@ function historySummary(){
   $('caution').hidden=false;
   $('caution').textContent=(data.linked_loads?`Matched load readings for ${data.linked_loads} candidates using the shared ID. `:'No common loading ID confirmed. Individual scores use maintenance history only. ')+
    `${unknown.length} candidates without evidence are in Data review. ${data.fleet_notes.event_counts.unclassified||0} notifications have unclassified event types. No failure probabilities have been validated.`;
+  const issues=data.input_issues||{};
+  const labels={history_id:'maintenance IDs',history_date:'maintenance dates',reading_date:'reading dates',reading_value:'load or capacity values',fleet_id:'fleet IDs',reading_id:'reading IDs'};
+  const omitted=Object.entries(issues).map(([k,n])=>n+' '+labels[k]);
+  if(omitted.length)$('caution').textContent+=' Excluded from the affected calculations due to invalid or missing fields — '+omitted.join(', ')+'. Check source coverage before dispatch.';
   $('guide').onclick=()=>popup('History ranking',`<p>Each active day contributes its strongest event. Breakdown, corrective, preventive and unclassified events carry weights of 1, 0.55, 0.05 and 0.12. Each detected, non-negated note category adds 0.05 up to 0.20. Evidence halves every 90 days.</p>
     <p>The sum is divided by one plus itself. Where a shared ID links loading, its normalized ratio contributes 35% of the base score. Other units use history alone. An Isolation Forest fitted to day counts, recency and weighted activity can add up to 10% of the remaining range.</p>
     <p>These are screening assumptions. Verify event coding, dates and identity before field use. The validation partition is untouched.</p>`);

@@ -2,6 +2,7 @@
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta
 from math import isfinite
+from decimal import Decimal
 from pathlib import Path
 import json
 import re
@@ -22,10 +23,38 @@ def day(value):
     return datetime.fromisoformat(str(value).strip().replace("Z","+00:00")).date()
 
 
-def identifier(value):
-    if value is None or isinstance(value,(bool,float,bytes)) or not str(value).strip():
-        raise ValueError("Expected non-empty text or integer IDs")
-    return str(value).strip()
+def identifier(value, bits=64):
+    """Normalize lossless numeric IDs. Never coerce digit strings or missing IDs."""
+    if isinstance(value, bytes):
+        try:
+            value=value.decode("utf-8")
+        except UnicodeDecodeError:
+            return None
+    if isinstance(value, str):
+        key=value.strip()
+        return key if key and key.isprintable() else None
+    if type(value) is int:
+        return str(value)
+    if isinstance(value, Decimal) and value.is_finite() and value==value.to_integral_value():
+        return str(int(value))
+    if isinstance(value,float) and isfinite(value) and value.is_integer():
+        precision={16:11,32:24,64:53}.get(bits,0)
+        if precision and abs(value)<2**precision:
+            return str(int(value))
+    return None
+
+
+def key_reader(path, field):
+    dtype=pq.read_schema(path).field(field).type
+    bits={"halffloat":16,"float":32,"double":64}.get(str(dtype),64)
+    return lambda row: identifier(row[field],bits)
+
+
+def optional_day(value):
+    try:
+        return day(value)
+    except (ValueError,TypeError,OverflowError):
+        return None
 
 
 def find(names, pattern, required=True):
@@ -107,10 +136,15 @@ def prepare(paths):
     end=find(cnames,r"window_end",False)
     if bool(start)!=bool(end):
         raise ValueError("Incomplete prediction window")
+    candidate_key=key_reader(test,asset)
+    history_key=key_reader(train,asset)
+    issues=Counter()
     ids=set()
     windows=set()
     for r in read(test,[asset]+([start,end] if start else [])):
-        key=identifier(r[asset])
+        key=candidate_key(r)
+        if key is None:
+            raise ValueError("Candidate ID missing or unsafe to convert. Check the original candidate export locally. No candidates removed.")
         if key in ids:
             raise ValueError("Repeated candidate. Check for multiple forecast windows.")
         ids.add(key)
@@ -128,11 +162,17 @@ def prepare(paths):
     events=defaultdict(dict)
     excluded=missing=0
     for r in read(train,[asset,when,category,note]):
-        d=day(r[when])
+        d=optional_day(r[when])
+        if d is None:
+            issues["history_date"]+=1
+            continue
         if d>cutoff:
             excluded+=1
             continue
-        key=identifier(r[asset])
+        key=history_key(r)
+        if key is None:
+            issues["history_id"]+=1
+            continue
         label=kind(r[category])
         text=str(r[note] or "").strip()
         missing+=int(not text)
@@ -155,21 +195,36 @@ def prepare(paths):
             continue
         load_id=find(names,r"(?:.*_)?loading_key",False)
         fields=[peak,rating,observed]+([asset] if asset in names else [])+([load_id] if load_id else [])
+        fleet_key=key_reader(path,load_id) if load_id else None
+        linked_key=key_reader(path,asset) if asset in names else None
         for r in read(path,fields):
-            if day(r[observed])>cutoff or r[peak] is None or r[rating] is None:
+            reading_day=optional_day(r[observed])
+            if reading_day is None:
+                issues["reading_date"]+=1
                 continue
-            p,k=float(r[peak]),float(r[rating])
-            if not isfinite(p) or not isfinite(k) or p<0 or k<=0 or not isfinite(p/k):
-                raise ValueError("Invalid loading or capacity")
-            if load_id and r[load_id] is not None:
-                lid=identifier(r[load_id])
-                fleet[lid]=max(fleet.get(lid,0),p/k)
-            if asset in names and r[asset] is not None:
-                key=identifier(r[asset])
-                if key in ids:
+            if reading_day>cutoff:
+                continue
+            try:
+                p,k=float(r[peak]),float(r[rating])
+                if not isfinite(p) or not isfinite(k) or p<0 or k<=0 or not isfinite(p/k):
+                    raise ValueError()
+            except (TypeError,ValueError,OverflowError):
+                issues["reading_value"]+=1
+                continue
+            if fleet_key:
+                lid=fleet_key(r)
+                if lid is None:
+                    issues["fleet_id"]+=1
+                else:
+                    fleet[lid]=max(fleet.get(lid,0),p/k)
+            if linked_key:
+                key=linked_key(r)
+                if key is None:
+                    issues["reading_id"]+=1
+                elif key in ids:
                     loads[key]=max(loads.get(key,0),p/k)
     ranked,status=score(ids,events,loads,cutoff)
-    return dict(data_mode="private",history_mode=True,model_status=status,cutoff=cutoff.isoformat(),
+    return dict(data_mode="private",history_mode=True,input_issues=dict(issues),model_status=status,cutoff=cutoff.isoformat(),
                 replay=replay(events,cutoff,score),
                 ranking=ranked,excluded_future=excluded,linked_loads=len(loads),
                 fleet_loading_keys=len(fleet),fleet_above=sum(x>1 for x in fleet.values()),

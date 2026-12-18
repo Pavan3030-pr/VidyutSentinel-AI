@@ -64,3 +64,7 @@ A 128-tree Isolation Forest uses event-day count, recency and decayed burden whe
 Open History & checks in the private planner. The three 30-day windows end at the cutoff, 30 days earlier and 60 days earlier. Each ranking is rebuilt from earlier training notifications alone, using only units already observed by that date. The comparison excludes load snapshots and future candidate lists. Each method selects 20 units with deterministic ID tie breaks. The report counts distinct selected units with any subsequent notification in that window. It shows the eligible fleet and the total with repeat records for context.
 
 Windows with 20 or fewer eligible units or zero repeat records are omitted. Sparse reporting, preventive work and changing fleet coverage can distort comparisons. Read each window separately. Never report this diagnostic as breakdown accuracy or evidence of avoided outages.
+
+### Identifier checks
+
+The private planner keeps leading zeros on text IDs. Exact whole numeric IDs can match integer IDs. Fractional, missing and unsafe floating-point IDs are excluded from affected history and reading calculations. The banner reports issue counts by field, so one reading can contribute to more than one count. Invalid dates or loading values are excluded. Check source coverage before interpreting a ranking. Missing, ambiguous or duplicate candidate IDs stop the run. No replacement IDs are generated.
