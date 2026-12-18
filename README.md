@@ -4,6 +4,10 @@
 [Open the synthetic planner](https://vidyutsentinel.vercel.app/) · [Technical note](docs/technical-note.md)
 Plan transformer inspections within a fixed capacity. Review peak loading, see how anomaly scores affect priority, separate missing readings and print a shortlist for an engineer.
 
+## First visit
+
+Start on the product homepage. Choose daily crew capacity to open the planner with a one-day shortlist, or open Data review to see unscored units. Review plan verifies the shortlist before CSV or PDF export. The offline Mac report opens the planner directly. Keep its exports private and import transformer IDs as text in spreadsheets.
+
 ## Choose a workspace
 
 - **Synthetic demo** — start the services below and visit http://127.0.0.1:8080/. The server verifies the shortlist before printing. Demo assets and loads are generated.

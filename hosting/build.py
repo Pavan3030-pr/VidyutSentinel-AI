@@ -12,7 +12,7 @@ def package(dest):
     result=demo()
     assert result["data_mode"]=="synthetic" and all(a["asset_id"].startswith("DEMO-") for a in result["ranking"])
     dest.mkdir(exist_ok=False)
-    for name in ["index.html","desk.css","desk.js","scenario.js"]:
+    for name in ["index.html","home.css","home.js","planner.html","desk.css","desk.js","scenario.js"]:
         shutil.copyfile(STATIC/name,dest/name)
     shutil.copytree(root/"hosting/api",dest/"api")
     (dest/"snapshot.json").write_text(json.dumps(result,allow_nan=False,separators=(",",":")))

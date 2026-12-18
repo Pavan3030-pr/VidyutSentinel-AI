@@ -174,9 +174,18 @@ async function reviewPlan(){
     <p>Estimated visit cost · ${rupees(selected.length*scenario.cost)} at ${rupees(scenario.cost)} each</p></div>
     <p>Export a review copy or print it to PDF. This action does not dispatch a crew.</p>
     <button class="primary" id="print" ${selected.length?'':'disabled'}>Print plan / Save PDF</button>
+    <button class="secondary" id="csv" ${selected.length?'':'disabled'}>Save CSV</button>
     <button class="textlink" id="see">View selected units →</button>`);
     anchor.nextElementSibling.remove();
     $('see').onclick=()=>{$('modal').close();switchView(false,'plan');};
+    $('csv').onclick=()=>{
+      const table=[['Source','Rank','Transformer ID',data.history_mode?'Event days':'Peak load (%)','Priority','Day','Crew','Visit','Approval']];
+      selected.forEach((a,i)=>table.push([$('mode').textContent,a.rank,a.asset_id,data.history_mode?a.history_days:(a.loading_score*100).toFixed(2),a.hybrid_score.toFixed(2),shifts[i].day,shifts[i].crew,shifts[i].visit,'Engineer review required']));
+      const href=URL.createObjectURL(new Blob(['\ufeff'+planCsv(table)],{type:'text/csv;charset=utf-8'}));
+      const link=document.createElement('a');
+      link.href=href;link.download=(offline?'private':'demo')+'-inspection-plan.csv';
+      link.click();setTimeout(()=>URL.revokeObjectURL(href),30000);
+    };
     $('print').onclick=()=>{
       $('paper').innerHTML=`<h1>Inspection plan</h1><p>${$('mode').textContent} · ${selected.length} of ${n} slots · Engineer review required</p><p>${tie?'Tied priority at the cutoff. ':''}Relative scores are not failure probabilities.</p><table><thead><tr><th>Rank</th><th>Transformer</th><th>${data.history_mode?'Event days':'Peak'}</th><th>Priority</th><th>Day / crew / visit</th><th>Checked</th></tr></thead><tbody>${selected.map((a,i)=>`<tr><td>${a.rank}</td><td>${esc(a.asset_id)}</td><td>${data.history_mode?a.history_days:pct(a.loading_score)}</td><td>${a.hybrid_score.toFixed(2)}</td><td>${shifts[i].day} / ${shifts[i].crew} / ${shifts[i].visit}</td><td>□</td></tr>`).join('')}</tbody></table>`;
       $('modal').close();window.print();
@@ -203,7 +212,14 @@ async function start(){
     if(!Array.isArray(rows)||!rows.length||(!offline&&data.data_mode!=='synthetic'))throw Error();
     scored=rows.filter(a=>a.hybrid_score!==null);
     unknown=rows.filter(a=>a.hybrid_score===null);
-    overview();render();
+    overview();
+    const params=new URLSearchParams(location.search);
+    const c=Number(params.get('crews')), v=Number(params.get('visits'));
+    if(!offline && params.get('view')==='missing') switchView(true);
+    else if(!offline && Number.isInteger(c)&&c>=1&&c<=12&&Number.isInteger(v)&&v>=1&&v<=10&&c*v<=rows.length){
+      crews=c;visits=v;budget=c*v;
+      switchView(false,'plan');
+    }else render();
     $('historyView').disabled=$('business').disabled=false;
     $('state').hidden=true;$('desk').hidden=false;
   }catch{

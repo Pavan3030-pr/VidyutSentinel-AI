@@ -86,4 +86,12 @@ function historyView(){
   popup('Maintenance history',`<p>${$('mode').textContent} · Fleet-level review</p>${data.history_mode?historyChecks(data.replay)+'<hr>':''}${evidence}<hr>
     <h3>Before dispatch</h3><p>Check the work order history and latest reading against the correct asset. Fleet-wide events cannot be attributed to individual transformers without verified links.</p>`);
 }
-if(typeof module!=='undefined')module.exports={model,schedule};
+function planCsv(table){
+  function quote(value){
+    let s=String(value);
+    if(typeof value==='string' && (/^\s*[=+@-]/u.test(s)||/^[\t\r\n]/.test(s)))s="'"+s;
+    return '"'+s.replaceAll('"','""')+'"';
+  }
+  return table.map(row=>row.map(quote).join(',')).join('\r\n')+'\r\n';
+}
+if(typeof module!=='undefined')module.exports={model,schedule,planCsv};

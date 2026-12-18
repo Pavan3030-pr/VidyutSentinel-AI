@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Inspection planner · VidyutSentinel</title>
+<link rel="stylesheet" href="desk.css"></head>
+<body>
+<header><div class="wrap line">
+<a class="brand" href="./" aria-label="VidyutSentinel home"><svg width="35" height="36" viewBox="0 0 36 36" aria-hidden="true"><path fill="#603db7" d="M1 5h9l9 18 4-8h9L22 34h-7Z"/><path fill="#e26935" d="M19 2h15l-5 9H14Z"/></svg>VidyutSentinel</a>
+<nav aria-label="Workspace"><button id="queue" aria-pressed="true">Inspection planner</button><button id="missing" aria-pressed="false">Data review <span id="missingCount"></span></button><button id="historyView">Work notes</button><button id="business">Pilot economics</button></nav>
+<div class="line tools"><span id="mode"></span><button id="guide" aria-label="How ranking works" title="How ranking works">?</button></div>
+</div></header>
+<main class="wrap">
+<div id="state" role="status">Loading transformer rankings…</div>
+<div id="desk" hidden>
+<section class="line headline"><div><div class="eyebrow">Distribution maintenance</div><h1 id="title">Inspection planner</h1></div>
+<div class="line actions"><button class="secondary" id="budget">Inspection slots <strong id="slots">20</strong>⌄</button>
+<button class="primary" id="review">Review plan <span id="number"></span> →</button></div></section>
+<section class="summary panel" aria-label="Candidate overview" id="summary"></section>
+<div id="caution" hidden></div>
+<div class="workspace">
+<section class="panel list">
+<div class="line bar"><h2 id="listTitle">Priority queue</h2><div class="line filters">
+<label class="search"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="8" cy="8" r="5.7"/><path d="M12 12l6 6"/></svg><input id="query" type="search" aria-label="Search transformer ID" placeholder="Search ID"></label>
+<select id="filter" aria-label="Filter transformers"><option value="all">All scored</option><option value="over">Above rating</option><option value="under">Within rating</option><option value="plan">In plan</option></select></div></div>
+<table><thead><tr><th>Rank</th><th>Transformer</th><th>Peak load</th><th>Priority</th><th>Plan</th></tr></thead><tbody id="items"></tbody></table>
+<div class="line page"><span id="count" role="status"></span><div class="line"><button aria-label="Previous page" id="prev">←</button><button aria-label="Next page" id="next">→</button></div></div>
+</section>
+<aside class="panel" id="detail" tabindex="-1" aria-label="Transformer details"></aside>
+</div>
+<footer>VidyutSentinel · Maintenance decision support <span>Engineer review required before dispatch</span></footer>
+</div></main>
+<div id="paper"></div><dialog id="modal" aria-labelledby="dialogTitle"><form method="dialog"><button aria-label="Close dialog" class="close">×</button></form><div id="content"></div></dialog>
+<script id="snapshot" type="application/json">null</script>
+<script src="scenario.js"></script><script src="desk.js"></script></body></html>

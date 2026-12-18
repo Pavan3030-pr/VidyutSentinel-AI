@@ -12,7 +12,8 @@ STATIC = REPO/"backend/src/main/resources/static"
 
 
 def standalone(payload):
-    html = (STATIC/"index.html").read_text(encoding="utf-8")
+    html = (STATIC/"planner.html").read_text(encoding="utf-8")
+    html = html.replace('<a class="brand" href="./" aria-label="VidyutSentinel home">','<div class="brand">').replace('VidyutSentinel</a>','VidyutSentinel</div>')
     policy = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
     html = html.replace("<title>", f'<meta http-equiv="Content-Security-Policy" content="{policy}"><title>')
     html = html.replace('<link rel="stylesheet" href="desk.css">',

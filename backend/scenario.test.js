@@ -22,3 +22,8 @@ test('no benefits and no visits',()=>{
   assert.equal(m.npv,-600);assert.equal(m.irr,null);assert.equal(m.payback,null);
   assert.equal(model(sample,0).threshold,null);
 });
+
+test('CSV quotes special characters and neutralizes formula prefixes',()=>{
+  const {planCsv}=require('./src/main/resources/static/scenario.js');
+  assert.equal(planCsv([['a,"b',' =1+1','001',2]]),'"a,""b","\' =1+1","001","2"\r\n');
+});

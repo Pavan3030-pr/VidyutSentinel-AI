@@ -13,6 +13,22 @@ with sync_playwright() as p:
     requests=[]
     page.on("pageerror",lambda e: errors.append(str(e)))
     page.on("request",lambda req:requests.append(req.url))
+    if url.startswith("http"):
+        page.goto(url)
+        for width in (320,390,768,900,1024,1366):
+            page.set_viewport_size({"width":width,"height":850})
+            assert page.evaluate("document.documentElement.scrollWidth")<=width,width
+        page.click('a[href="planner.html?view=missing"]')
+        page.wait_for_selector("tr.chosen")
+        assert page.inner_text("#title")=="Data review"
+        page.click(".brand")
+        page.locator("#crews").press("ArrowLeft")
+        assert page.inner_text("#total")=="15 visits"
+        page.click("form button")
+        page.wait_for_selector("tr.chosen")
+        assert page.inner_text("#slots")=="15"
+        assert page.input_value("#filter")=="plan"
+        url+="planner.html"
     page.goto(url)
     page.wait_for_selector("tr.chosen")
     assert page.inner_text("#mode")=="Synthetic demo"
@@ -54,6 +70,12 @@ with sync_playwright() as p:
     page.click("#review")
     page.wait_for_selector("#print")
     assert "5 selected" in page.inner_text("#content")
+    with page.expect_download() as download:
+        page.click("#csv")
+    import csv
+    with download.value.path().open(encoding="utf-8-sig") as stream:
+        exported=list(csv.reader(stream))
+    assert len(exported)==6 and exported[-1][5:8]==["2","1","1"]
     page.evaluate("window.print=()=>window.printed=true")
     page.click("#print")
     assert page.evaluate("window.printed")

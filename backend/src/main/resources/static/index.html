@@ -1,34 +1,49 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="referrer" content="no-referrer">
-<title>Inspection planner · VidyutSentinel</title>
-<link rel="stylesheet" href="desk.css"></head>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Prioritize distribution transformer inspections, review loading evidence and build a crew plan with VidyutSentinel.">
+<title>VidyutSentinel · Transformer inspection planning</title>
+<link rel="stylesheet" href="home.css"><script defer src="home.js"></script>
+</head>
 <body>
-<header><div class="wrap line">
-<div class="brand"><svg width="35" height="36" viewBox="0 0 36 36" aria-hidden="true"><path fill="#603db7" d="M1 5h9l9 18 4-8h9L22 34h-7Z"/><path fill="#e26935" d="M19 2h15l-5 9H14Z"/></svg>VidyutSentinel</div>
-<nav aria-label="Workspace"><button id="queue" aria-pressed="true">Inspection planner</button><button id="missing" aria-pressed="false">Data review <span id="missingCount"></span></button><button id="historyView">Work notes</button><button id="business">Pilot economics</button></nav>
-<div class="line tools"><span id="mode"></span><button id="guide" aria-label="How ranking works" title="How ranking works">?</button></div>
+<header><div class="shell row">
+<a class="logo" href="./" aria-label="VidyutSentinel home"><svg width="33" height="34" viewBox="0 0 36 36" aria-hidden="true"><path fill="#603db7" d="M1 5h9l9 18 4-8h9L22 34h-7Z"/><path fill="#e26935" d="M19 2h15l-5 9H14Z"/></svg>VidyutSentinel</a>
+<nav aria-label="Product"><a href="#workflow">How it works</a><a href="#capacity">Crew capacity</a><a href="#evidence">Data &amp; scoring</a></nav>
+<a class="launch" href="planner.html">Open planner <span>↗</span></a>
 </div></header>
-<main class="wrap">
-<div id="state" role="status">Loading transformer rankings…</div>
-<div id="desk" hidden>
-<section class="line headline"><div><div class="eyebrow">Distribution maintenance</div><h1 id="title">Inspection planner</h1></div>
-<div class="line actions"><button class="secondary" id="budget">Inspection slots <strong id="slots">20</strong>⌄</button>
-<button class="primary" id="review">Review plan <span id="number"></span> →</button></div></section>
-<section class="summary panel" aria-label="Candidate overview" id="summary"></section>
-<div id="caution" hidden></div>
-<div class="workspace">
-<section class="panel list">
-<div class="line bar"><h2 id="listTitle">Priority queue</h2><div class="line filters">
-<label class="search"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="8" cy="8" r="5.7"/><path d="M12 12l6 6"/></svg><input id="query" type="search" aria-label="Search transformer ID" placeholder="Search ID"></label>
-<select id="filter" aria-label="Filter transformers"><option value="all">All scored</option><option value="over">Above rating</option><option value="under">Within rating</option><option value="plan">In plan</option></select></div></div>
-<table><thead><tr><th>Rank</th><th>Transformer</th><th>Peak load</th><th>Priority</th><th>Plan</th></tr></thead><tbody id="items"></tbody></table>
-<div class="line page"><span id="count" role="status"></span><div class="line"><button aria-label="Previous page" id="prev">←</button><button aria-label="Next page" id="next">→</button></div></div>
-</section>
-<aside class="panel" id="detail" tabindex="-1" aria-label="Transformer details"></aside>
+<main>
+<section class="shell hero">
+<div class="intro">
+<div class="kicker">Distribution maintenance</div>
+<h1>Which transformer<br>should you<br><em>inspect first?</em></h1>
+<p>Turn peak load readings into a ranked inspection list. See why a unit needs attention and plan visits around the crews you have.</p>
+<div class="actions"><a class="primary" href="planner.html">Explore the demo <span>→</span></a><a class="under" href="#capacity">Plan a shift ↓</a></div>
 </div>
-<footer>VidyutSentinel · Maintenance decision support <span>Engineer review required before dispatch</span></footer>
-</div></main>
-<div id="paper"></div><dialog id="modal" aria-labelledby="dialogTitle"><form method="dialog"><button aria-label="Close dialog" class="close">×</button></form><div id="content"></div></dialog>
-<script id="snapshot" type="application/json">null</script>
-<script src="scenario.js"></script><script src="desk.js"></script></body></html>
+<figure>
+<svg id="machine" role="img" aria-label="Illustration of an oil-filled distribution transformer with cooling fins, bushings and a conservator tank" viewBox="0 0 600 510"></svg>
+<figcaption><span>Distribution transformer</span><span>Fig. 01</span></figcaption>
+</figure>
+</section>
+<section id="workflow"><div class="shell">
+<div class="kicker">How it works</div><h2>From a fleet of 329 to one shift.</h2>
+<p class="sub">Follow a sample fleet through the planner. All demo readings are synthetic.</p>
+<div class="steps">
+<article><span>01 / Evidence</span><h3>Check the readings</h3><p>300 units have peak readings. The other 29 go to data review so missing evidence never looks like low risk.</p><a href="planner.html?view=missing">Review missing readings →</a></article>
+<article><span>02 / Priority</span><h3>Explain the first pick</h3><p>Compare peak demand with rated capacity and similar units. See how unusual loading changes the priority score.</p><a href="planner.html">Inspect the top unit →</a></article>
+<article><span>03 / Scheduling</span><h3>Prepare the field list</h3><p>Set the available slots, check the cost and split the work across crews. Export the plan for an engineer to approve.</p><a href="#capacity">Set crew capacity →</a></article>
+</div></div></section>
+<section class="shell split" id="capacity">
+<div><div class="kicker">Crew capacity</div><h2>How many visits<br>fit into a day?</h2><p class="sub">Try a one-day plan. Each visit takes one slot. Check travel time and site access before assigning work.</p></div>
+<form action="planner.html">
+<label for="crews">Available crews <output id="nc" for="crews">4</output></label><input id="crews" name="crews" type="range" min="1" max="12" value="4">
+<label for="visits">Visits per crew <output id="nv" for="visits">5</output></label><input id="visits" name="visits" type="range" min="1" max="10" value="5">
+<div class="row total"><strong aria-live="polite" id="total">20 visits</strong><button class="primary">Build plan <span>→</span></button></div>
+</form></section>
+<section id="evidence"><div class="shell split"><div><div class="kicker">Data &amp; scoring</div><h2>What the score means.</h2></div><div>
+<details open><summary>Does a high score predict failure?</summary><p>It means the unit deserves earlier review. The demo combines relative loading with an Isolation Forest anomaly adjustment. A score of 70 does not mean a 70% chance of failure.</p></details>
+<details><summary>Where does the data come from?</summary><p>The public demo uses a generated fleet. Private maintenance records stay in a separate offline workflow. Only verified shared identifiers can link readings to individual maintenance histories.</p></details>
+<details><summary>Can I dispatch crews directly?</summary><p>The planner prepares a proposed schedule. Download the CSV or print a review copy. An engineer checks conditions, qualifications and travel before dispatch.</p></details>
+</div></div></section>
+</main><footer class="shell row"><strong>VidyutSentinel</strong><span>Built by VidyutVanguard</span><a href="#">Back to top ↑</a></footer>
+</body></html>

@@ -8,7 +8,7 @@ button{border:0;background:none;padding:0;font-weight:550}button:hover{color:var
 .line,nav,.brand,.search,.filters,footer{display:flex;align-items:center;gap:12px}
 header{background:#fff;border-bottom:1px solid var(--line)}
 header .wrap{height:72px;gap:6vw}
-.brand{font-weight:730;letter-spacing:-.75px;font-size:21px;gap:8px}
+.brand{color:inherit;text-decoration:none;font-weight:730;letter-spacing:-.75px;font-size:21px;gap:8px}
 nav{height:100%;gap:28px}nav button{height:100%;color:var(--dim);border-bottom:3px solid transparent;padding:3px 0 0}
 nav [aria-pressed=true]{border-color:var(--violet);color:var(--violet)}
 nav span,#number{padding:2px 7px;border-radius:5px;background:#eeeaf5;font-size:12px;margin-left:3px}

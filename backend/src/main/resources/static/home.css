@@ -1,0 +1,27 @@
+*{box-sizing:border-box}body{margin:0;background:#faf9f6;color:#252237;font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;--v:#5938a6;--line:#dedbe1}
+.shell{width:min(1216px,89%);margin:auto}.row,.actions,.logo,nav,.launch,.primary,label,figcaption{display:flex;align-items:center}.row,label,figcaption{justify-content:space-between}
+a{color:inherit;text-decoration:none}a:hover,summary:hover{color:var(--v)}:focus-visible{outline:3px solid #db672e;outline-offset:5px}
+header{border-bottom:1px solid var(--line)}header .row{height:82px}.logo{font-size:22px;letter-spacing:-.95px;font-weight:750;gap:8px}
+nav{gap:36px;font-size:14px;color:#534f60;font-weight:550}.launch,.primary{gap:18px;font-size:15px;font-weight:600;line-height:1.25;border-radius:9px}
+.launch{border:1px solid #bcb6c9;padding:10px 17px}.launch span,.primary span{font-size:20px;font-weight:400}
+.hero,.split{display:grid;grid-template-columns:49% 51%;align-items:center;padding-block:clamp(56px,6vw,96px)}
+.kicker,article span,figcaption{font:600 12px/1.5 ui-monospace,Consolas,monospace;letter-spacing:1.35px;text-transform:uppercase;color:var(--v)}
+.kicker:before{content:"";display:inline-block;vertical-align:middle;height:2px;width:26px;background:#db642b;margin-right:12px}
+h1,h2,h3,p,figure{margin:0}h1{font-size:clamp(46px,5.17vw,73px);line-height:1.04;letter-spacing:-.063em;margin:24px 0;font-weight:650}
+em{font:italic 1.09em/1 Georgia,serif;letter-spacing:-.06em;color:var(--v)}
+p{color:#605e69}.intro p,.sub{max-width:465px;font-size:18px;line-height:1.62}.actions{margin-top:36px;gap:30px}
+.primary{background:var(--v);color:white;padding:15px 22px;border:none;cursor:pointer}.primary:hover{background:#442788;color:white}.under,article a{font-size:15px;font-weight:600;color:var(--v)}.under:hover,article a:hover,nav a:hover{text-decoration:underline;text-underline-offset:5px}
+figure{position:relative;background:radial-gradient(ellipse,#ebe5fa 0%,transparent 72%)}
+#machine{display:block;width:100%;background-image:radial-gradient(#bfb9d4 .8px,transparent 1px);background-size:18px 18px}
+figcaption{font-size:10px;color:#645d75;padding:10px 6px;border-top:1px solid #d3cedd}
+#workflow,#evidence{border-block:1px solid var(--line);background:white}#workflow{padding:78px 0}
+h2{font-size:clamp(34px,3.6vw,50px);line-height:1.1;letter-spacing:-.052em;margin:17px 0}.sub{font-size:17px}#workflow .sub{max-width:none}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:4%;margin-top:46px}
+article{border-top:2px solid #c6b8e8;padding-top:22px;display:flex;align-items:flex-start;flex-direction:column}
+article span{font-size:11px}h3{font-size:22px;letter-spacing:-.04em;margin:13px 0 8px}article p{margin-bottom:24px}article a{margin-top:auto}
+form{background:#eeeafa;padding:36px;border-radius:16px}label{font-weight:550}output{font-size:22px;color:var(--v)}
+input{width:100%;margin:10px 0 22px;accent-color:var(--v);cursor:pointer}.total{padding-top:22px;border-top:1px solid #d1c8e4;font-size:24px;letter-spacing:-1px}
+#evidence .split{align-items:start}details{padding:18px 0;border-bottom:1px solid var(--line)}summary{font-weight:600;cursor:pointer}details p{padding-top:12px}footer{font-size:14px;padding-block:32px}
+@media(max-width:960px){nav{display:none}.intro p{font-size:16px}.actions{gap:15px}.hero,.split{gap:4%;grid-template-columns:48% 48%}.primary{padding:12px 14px}.total{font-size:20px}form{padding:23px}}
+@media(max-width:760px){.hero,.split,.steps{display:block}.hero,.split,#workflow{padding-block:44px}.logo{font-size:18px;gap:4px}.logo svg{width:25px}header .row{height:66px}.launch{padding:7px 10px;gap:5px;font-size:13px}.launch span{font-size:15px}h1{font-size:clamp(37px,9.7vw,60px);margin:18px 0}.actions{margin-top:24px;gap:20px}figure,form{margin-top:32px}.steps{margin-top:24px}article{margin-top:25px}article p{margin-bottom:10px}footer span{display:none}.kicker{font-size:11px}.primary,.under{font-size:14px}figcaption{font-size:9px}}
+@media(max-width:370px){.launch span{display:none}.logo{font-size:16px}.actions{gap:10px}.primary{gap:6px;padding:10px}.total{font-size:17px}}
