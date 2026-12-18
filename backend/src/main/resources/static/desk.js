@@ -6,6 +6,7 @@ const offline = JSON.parse($('snapshot').textContent);
 let data, rows, scored, unknown, budget=20, review=false, page=0, current;
 const size=9;
 let crews=2, visits=5;
+const quantity=(n,word)=>n+' '+word+(n===1?'':'s');
 $('business').onclick=business;
 $('historyView').onclick=historyView;
 const illustration = `<svg viewBox="0 0 160 150" fill="none" aria-hidden="true">
@@ -142,7 +143,7 @@ function chooseBudget(){
     $('slider').value=n;
     const selected=scored.slice(0,n);
     const days=Math.ceil(selected.length/($('crews').valueAsNumber*$('visits').valueAsNumber));
-    $('preview').textContent=`${days} workdays · ${selected.length} selected · ${data.history_mode?selected.filter(a=>a.history_days>1).length+' repeat histories':selected.filter(a=>a.loading_score>1).length+' above rating'} · ${n-selected.length} unfilled`;
+    $('preview').textContent=`${quantity(days,'workday')} · ${selected.length} selected · ${data.history_mode?selected.filter(a=>a.history_days>1).length+' repeat histories':selected.filter(a=>a.loading_score>1).length+' above rating'} · ${n-selected.length} unfilled`;
   }
   $('slider').oninput=()=>{$('custom').value=$('slider').value;update();};
   $('custom').oninput=$('crews').oninput=$('visits').oninput=update;
@@ -167,10 +168,10 @@ async function reviewPlan(){
     const days=shifts.length?shifts[shifts.length-1].day:0;
     const tie=n<scored.length && scored[n-1].hybrid_score===scored[n].hybrid_score;
     $('content').insertAdjacentHTML('beforeend',`<p>${$('mode').textContent} · All candidates, independent of search filters</p>
-    <h3>${selected.length} selected out of ${n} slots</h3><p>${data.history_mode?selected.filter(a=>a.history_days>1).length+' repeat histories':selected.filter(a=>a.loading_score>1).length+' above rating'} · ${unknown.length} need evidence · ${n-selected.length} unfilled</p>
+    <h3>${selected.length} selected out of ${quantity(n,'slot')}</h3><p>${data.history_mode?selected.filter(a=>a.history_days>1).length+' repeat histories':selected.filter(a=>a.loading_score>1).length+' above rating'} · ${unknown.length} need evidence · ${n-selected.length} unfilled</p>
     ${tie?'<p class="hot">Equal scores at the cutoff. Asset ID breaks the tie. Review before dispatch.</p>':''}
-    <div class="result"><strong>${days} workdays · ${crews} crews</strong>
-    <p>Up to ${visits} visits per crew daily. Assignments balance visit counts in priority order. Travel and shift constraints require local review.</p>
+    <div class="result"><strong>${quantity(days,'workday')} · ${quantity(crews,'crew')}</strong>
+    <p>Up to ${quantity(visits,'visit')} per crew daily. Assignments balance visit counts in priority order. Travel and shift constraints require local review.</p>
     <p>Estimated visit cost · ${rupees(selected.length*scenario.cost)} at ${rupees(scenario.cost)} each</p></div>
     <p>Export a review copy or print it to PDF. This action does not dispatch a crew.</p>
     <button class="primary" id="print" ${selected.length?'':'disabled'}>Print plan / Save PDF</button>
@@ -187,7 +188,7 @@ async function reviewPlan(){
       link.click();setTimeout(()=>URL.revokeObjectURL(href),30000);
     };
     $('print').onclick=()=>{
-      $('paper').innerHTML=`<h1>Inspection plan</h1><p>${$('mode').textContent} · ${selected.length} of ${n} slots · Engineer review required</p><p>${tie?'Tied priority at the cutoff. ':''}Relative scores are not failure probabilities.</p><table><thead><tr><th>Rank</th><th>Transformer</th><th>${data.history_mode?'Event days':'Peak'}</th><th>Priority</th><th>Day / crew / visit</th><th>Checked</th></tr></thead><tbody>${selected.map((a,i)=>`<tr><td>${a.rank}</td><td>${esc(a.asset_id)}</td><td>${data.history_mode?a.history_days:pct(a.loading_score)}</td><td>${a.hybrid_score.toFixed(2)}</td><td>${shifts[i].day} / ${shifts[i].crew} / ${shifts[i].visit}</td><td>□</td></tr>`).join('')}</tbody></table>`;
+      $('paper').innerHTML=`<h1>Inspection plan</h1><p>${$('mode').textContent} · ${selected.length} of ${quantity(n,'slot')} · Engineer review required</p><p>${tie?'Tied priority at the cutoff. ':''}Relative scores are not failure probabilities.</p><table><thead><tr><th>Rank</th><th>Transformer</th><th>${data.history_mode?'Event days':'Peak'}</th><th>Priority</th><th>Day / crew / visit</th><th>Checked</th></tr></thead><tbody>${selected.map((a,i)=>`<tr><td>${a.rank}</td><td>${esc(a.asset_id)}</td><td>${data.history_mode?a.history_days:pct(a.loading_score)}</td><td>${a.hybrid_score.toFixed(2)}</td><td>${shifts[i].day} / ${shifts[i].crew} / ${shifts[i].visit}</td><td>□</td></tr>`).join('')}</tbody></table>`;
       $('modal').close();window.print();
     };
   }catch{if(anchor.isConnected)anchor.nextElementSibling.textContent='Could not verify this plan. Reload the workspace before printing.';}

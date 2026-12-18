@@ -28,6 +28,11 @@ with sync_playwright() as p:
         page.wait_for_selector("tr.chosen")
         assert page.inner_text("#slots")=="15"
         assert page.input_value("#filter")=="plan"
+        page.click("#review")
+        page.wait_for_selector("#csv")
+        assert "1 workday · 3 crews" in page.inner_text("#content")
+        assert "15 selected out of 15 slots" in page.inner_text("#content")
+        page.keyboard.press("Escape")
         url+="planner.html"
     page.goto(url)
     page.wait_for_selector("tr.chosen")
