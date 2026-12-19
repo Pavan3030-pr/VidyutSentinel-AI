@@ -358,7 +358,8 @@ function qualityAudit(){
     ['Alternative start dates before cutoff (candidate rows)',d.malfunct_start_candidate_before_cutoff],
     ['Alternative end dates before cutoff (candidate rows)',d.malfunct_end_candidate_before_cutoff],
     ['Excluded future notifications',data.excluded_future],
-    ['Candidates with linked loading',data.linked_loads]
+    ['Candidates with linked loading',data.linked_loads],
+    ['Training rows reconciled',d.history_disposition_reconciled],['Accepted candidate notifications',d.history_disposition_accepted_candidate??0],['Accepted non-candidate notifications',d.history_disposition_accepted_non_candidate??0],['Quarantined date rows',d.history_disposition_missing_or_invalid_date??0],['Quarantined identity rows',d.history_disposition_invalid_id??0],['Loading rows received',d.loading_rows??0],['Loading rows reconciled',d.loading_disposition_reconciled],['Valid measurements',d.loading_disposition_valid_measurement??0],['Future measurements',d.loading_disposition_future??0],['Invalid measurement dates',d.loading_disposition_invalid_date??0],['Invalid measurement values',d.loading_disposition_invalid_value??0],['Verified crosswalk entries',d.crosswalk_entries],['Crosswalk entries without eligible readings',d.crosswalk_entries_without_eligible_reading]
   ];
   popup('Data quality audit',`<p>Private evidence snapshot through ${esc(data.cutoff)}. Counts are not failure predictions.</p>
     <div class="result"><strong>${pct(scored.length/rows.length)} evidence coverage</strong>
