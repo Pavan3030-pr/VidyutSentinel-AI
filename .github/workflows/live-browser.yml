@@ -20,3 +20,11 @@ jobs:
       - run: pip install playwright==1.51.0
       - run: google-chrome --version
       - run: python backend/browser_test.py https://vidyutsentinel.vercel.app/
+        env:
+          SCREENSHOT_DIR: release-screenshots
+      - uses: actions/upload-artifact@v4
+        with:
+          name: production-walkthrough-screenshots
+          path: release-screenshots/*.png
+          if-no-files-found: error
+          retention-days: 30
