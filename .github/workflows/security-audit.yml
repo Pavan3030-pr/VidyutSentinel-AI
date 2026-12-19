@@ -1,0 +1,36 @@
+name: Security audit
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  python-dependencies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pip-audit
+      - run: python -m pip_audit -r ml-service/requirements.txt
+  production-headers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify HTTPS and security headers
+        run: |
+          python - <<'PY'
+          from urllib.request import urlopen
+          for path in ('/', '/planner.html'):
+              with urlopen('https://vidyutsentinel.vercel.app' + path, timeout=20) as response:
+                  assert response.url.startswith('https://'), response.url
+                  assert response.headers.get('X-Content-Type-Options', '').lower() == 'nosniff'
+                  assert response.headers.get('Referrer-Policy', '').lower() == 'no-referrer'
+                  csp = response.headers.get('Content-Security-Policy', '')
+                  for directive in ("default-src 'self'", "object-src 'none'", "frame-ancestors 'none'", "base-uri 'none'"):
+                      assert directive in csp, (path, directive)
+                  print(path, 'security headers verified')
+          PY
