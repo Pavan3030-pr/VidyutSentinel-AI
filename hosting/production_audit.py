@@ -27,6 +27,10 @@ def audit(base, repeats):
     assert b'id="readiness"' in request("/planner.html", parse=False)
     assert b"function actionChecklist" in request("/desk.js", parse=False)
     assert b"function commandCenter" in request("/desk.js", parse=False)
+    scenario = request("/scenario.js", parse=False)
+    assert b"economicsSensitivity" in scenario
+    assert b"exportEconomics" in scenario
+    assert b"Illustrative assumptions" in scenario
     prefix = "/api/v1/"
     rows = request(prefix + "transformers")["ranking"]
     assert len(rows) == 329
