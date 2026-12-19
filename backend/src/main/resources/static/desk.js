@@ -122,6 +122,7 @@ function details(){
   $('return').onclick=()=>document.querySelector('tr.chosen button')?.focus();
 }
 function popup(title,html){
+  $('modal').classList.toggle('workspace-dialog', ['Operations command center','Compare rankings','Inspection plan','Model intelligence','Data quality','Pilot economics'].includes(title));
   $('content').innerHTML='<h2 id="dialogTitle">'+title+'</h2>'+html;
   $('modal').showModal();
 }
@@ -381,7 +382,7 @@ function readiness(){
 function commandCenter(){
   const selected=Math.min(budget,scored.length), coverage=rows.length?scored.length/rows.length:0;
   const dual=rows.filter(r=>r.evidence_sources===2).length;
-  popup('Operations command center',`<p>${data.history_mode?'Private maintenance evidence':'Synthetic loading demonstration'} · Engineer approval required</p><div class="compareGrid stats"><strong>${rows.length}</strong><strong>${pct(coverage)}</strong><strong>${selected}</strong><span>Fleet candidates</span><span>Evidence coverage</span><span>Proposed visits</span></div><h3>Operational readiness</h3><div class="key">Unscored candidates <b>${unknown.length}</b></div><div class="key">Unfilled slots <b>${budget-selected}</b></div>${data.history_mode?`<div class="key">Dual-source evidence <b>${dual}</b></div>`:''}<h3>Next actions</h3><div class="ops-actions"><button class="secondary" id="opsQueue">Inspect priority queue</button><button class="secondary" id="opsReview">Resolve missing evidence</button><button class="secondary" id="opsPlan">Review crew plan</button><button class="secondary" id="opsEconomics">Pilot economics</button></div><p>Priority scores are screening signals, not validated failure probabilities.</p>`);
+  popup('Operations command center',`<p>${data.history_mode?'Private maintenance evidence':'Synthetic loading demonstration'} · Engineer approval required</p><div class="compareGrid stats"><strong>${rows.length}</strong><strong>${pct(coverage)}</strong><strong>${selected}</strong><span>Fleet candidates</span><span>Evidence coverage</span><span>Proposed visits</span></div><section class="ops-distribution"><h3>Fleet evidence distribution</h3><div class="fleet-band" role="img" aria-label="${scored.length} scored, ${unknown.length} awaiting evidence"><span style="width:${coverage*100}%"></span><span style="width:${(1-coverage)*100}%"></span></div><div class="line spread"><span>${scored.length} scored</span><span>${unknown.length} awaiting evidence</span></div><p>Unscored assets remain outside the proposed inspection list.</p></section><h3>Operational readiness</h3><div class="key">Unscored candidates <b>${unknown.length}</b></div><div class="key">Unfilled slots <b>${budget-selected}</b></div>${data.history_mode?`<div class="key">Dual-source evidence <b>${dual}</b></div>`:''}<h3>Next actions</h3><div class="ops-actions"><button class="secondary" id="opsQueue">Inspect priority queue</button><button class="secondary" id="opsReview">Resolve missing evidence</button><button class="secondary" id="opsPlan">Review crew plan</button><button class="secondary" id="opsEconomics">Pilot economics</button></div><p>Priority scores are screening signals, not validated failure probabilities.</p>`);
   const go=fn=>()=>{$('modal').close();fn();};
   $('opsQueue').onclick=go(()=>switchView(false));
   $('opsReview').onclick=go(()=>switchView(true));
