@@ -4,6 +4,10 @@ from math import log2
 
 
 def metrics(keys, active, k):
+    if k<=0:
+        raise ValueError('Budget must be positive')
+    if len(set(keys))!=len(keys):
+        raise ValueError('Duplicate ranked identities')
     selected=keys[:k]
     hits=sum(key in active for key in selected)
     dcg=sum(1/log2(i+2) for i,key in enumerate(selected) if key in active)
@@ -39,6 +43,8 @@ def replay(events, cutoff, scorer):
         position={key:i for i,key in enumerate(frequency)}
         hybrid_position={key:i for i,key in enumerate(rankings['hybrid'])}
         rankings['frequency_blend']=sorted(past,key=lambda key:(.75*position[key]+.25*hybrid_position[key],key))
+        # Fixed exposure-normalized challenger; only past dates are used.
+        rankings['activity_rate']=sorted(past,key=lambda key:(-len(past[key])/max(30,(split-min(past[key])).days+1),key))
         benchmark={name:[metrics(keys,active,k) for k in (5,10,20,50)] for name,keys in rankings.items()}
         winner=max(benchmark,key=lambda name:benchmark[name][2]['ndcg'])
         folds.append(dict(winner=winner,benchmark=benchmark,start=(split+timedelta(days=1)).isoformat(), end=end.isoformat(),
