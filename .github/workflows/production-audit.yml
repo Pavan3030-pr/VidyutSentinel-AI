@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'hosting/production_audit.py'
+      - 'hosting/concurrent_audit.py'
       - '.github/workflows/production-audit.yml'
 permissions:
   contents: read
@@ -22,9 +23,15 @@ jobs:
         run: |
           set -o pipefail
           python hosting/production_audit.py --repeats 10 | tee production-audit.json
+      - name: Verify bounded concurrent requests
+        run: |
+          set -o pipefail
+          python hosting/concurrent_audit.py | tee concurrent-audit.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: production-audit
-          path: production-audit.json
+          path: |
+            production-audit.json
+            concurrent-audit.json
           retention-days: 14
