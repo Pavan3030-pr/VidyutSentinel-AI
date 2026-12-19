@@ -137,6 +137,8 @@ function popup(title,html){
   $('modal').querySelector('.close').setAttribute('aria-label',workspace?'Return to inspection workspace':'Close dialog');
   $('content').innerHTML='<h2 id="dialogTitle">'+title+'</h2>'+html;
   if(!$('modal').open)$('modal').showModal();
+  $('dialogTitle').tabIndex=-1;
+  $('dialogTitle').focus({preventScroll:true});
 }
 function chooseBudget(){
   popup('Inspection capacity',`<p>Each slot covers one transformer. Units without scoring evidence stay in data review.</p>
@@ -209,7 +211,7 @@ async function reviewPlan(){
       $('paper').innerHTML=`<h1>Inspection plan</h1><p>${$('mode').textContent} · ${selected.length} of ${quantity(n,'slot')} · Engineer review required</p><p>${tie?'Tied priority at the cutoff. ':''}Relative scores are not failure probabilities.</p><table><thead><tr><th>Rank</th><th>Transformer</th><th>${data.history_mode?'Event days':'Peak'}</th><th>Priority</th><th>Day / crew / visit</th><th>Checked</th></tr></thead><tbody>${selected.map((a,i)=>`<tr><td>${a.rank}</td><td>${esc(a.asset_id)}</td><td>${data.history_mode?a.history_days:pct(a.loading_score)}</td><td>${a.hybrid_score.toFixed(2)}</td><td>${shifts[i].day} / ${shifts[i].crew} / ${shifts[i].visit}</td><td>□</td></tr>`).join('')}</tbody></table>`;
       $('modal').close();window.print();
     };
-  }catch{if(anchor.isConnected&&$('modal').open){anchor.nextElementSibling.remove();$('content').insertAdjacentHTML('beforeend','<div class="recovery" role="alert"><h3>Plan verification unavailable</h3><p>No unverified plan can be exported. Retry the check or return to the queue.</p><button id="retryPlan" class="primary">Retry verification</button> <button id="cancelPlan" class="secondary">Return to queue</button></div>');$('retryPlan').onclick=reviewPlan;$('cancelPlan').onclick=()=>{$('modal').close();switchView(false);};}}
+  }catch{if(anchor.isConnected&&$('modal').open){anchor.nextElementSibling?.remove();$('content').insertAdjacentHTML('beforeend','<div class="recovery" role="alert"><h3>Plan verification unavailable</h3><p>No unverified plan can be exported. Retry the check or return to the queue.</p><button id="retryPlan" class="primary">Retry verification</button> <button id="cancelPlan" class="secondary">Return to queue</button></div>');$('retryPlan').onclick=reviewPlan;$('cancelPlan').onclick=()=>{$('modal').close();switchView(false);};}}
 }
 $('queue').onclick=()=>switchView(false);
 $('missing').onclick=()=>switchView(true);
