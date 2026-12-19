@@ -37,11 +37,13 @@ These checks establish software behavior on generated data. No utility failure a
 
 ## Competition evidence
 
-[Latest production screenshots (ZIP)](https://github.com/Pavan3030-pr/VidyutSentinel-AI/actions/runs/50456390925/artifacts/17297275983) · [Final evaluation](docs/final-evaluation.md) · [Jury walkthrough](docs/jury-walkthrough.md)
+[Latest production screenshots (ZIP)](https://github.com/Pavan3030-pr/VidyutSentinel-AI/actions/runs/50457141814/artifacts/17297401856) · [Final evaluation](docs/final-evaluation.md) · [Jury walkthrough](docs/jury-walkthrough.md)
+
+[Technically verified narrated walkthrough (MP4 ZIP, GitHub sign-in required)](https://github.com/Pavan3030-pr/VidyutSentinel-AI/actions/runs/50462081219/artifacts/17299093378). Artifact expires January 18, 2027; narration quality review and permanent publication remain pending.
 
 ## Release verification
 
-The public synthetic release passed the [production audit](https://github.com/Pavan3030-pr/VidyutSentinel-AI/actions/runs/50455889427), [browser and integration suite](https://github.com/Pavan3030-pr/VidyutSentinel-AI/actions/runs/50455889404), and [source security checks](https://github.com/Pavan3030-pr/VidyutSentinel-AI/actions/runs/50455889410). A bounded concurrent test of 24 requests with four workers measured 347 ms p95 in an earlier release; this is not a capacity guarantee.
+The public synthetic release passed the [production audit](https://github.com/Pavan3030-pr/VidyutSentinel-AI/actions/runs/50455889427), [browser and integration suite](https://github.com/Pavan3030-pr/VidyutSentinel-AI/actions/runs/50462081317), and [source security checks](https://github.com/Pavan3030-pr/VidyutSentinel-AI/actions/runs/50462081277). A bounded concurrent test of 24 requests with four workers measured 347 ms p95 in an earlier release; this is not a capacity guarantee.
 
 ## First visit
 
