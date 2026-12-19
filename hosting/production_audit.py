@@ -4,7 +4,7 @@ import json
 import math
 import statistics
 import time
-from urllib.request import urlopen
+from urllib.request import urlopen, Request
 from urllib.error import HTTPError
 
 def audit(base, repeats):
@@ -42,6 +42,15 @@ def audit(base, repeats):
         assert plan["unfilled"] == max(0, k - len(scored)), k
     for value in ("0", "330", "bad"):
         request(prefix + "inspection-plan?budget=" + value, 400)
+    for path in ("transformers", "quality", "inspection-plan", "transformers/"+ids[0]):
+        try:
+            with urlopen(Request(base.rstrip("/") + prefix + path, method="POST", data=b"{}"), timeout=20) as response:
+                raise AssertionError((path, response.status))
+        except HTTPError as exc:
+            assert exc.code == 405, (path, exc.code)
+            assert exc.headers.get("Allow") == "GET"
+    request(prefix + "transformers/DEMO-NOT-FOUND", 404)
+    assert request(prefix + "transformers")["ranking"] == rows
     for _ in range(repeats):
         assert request(prefix + "transformers")["ranking"] == rows
     ordered = sorted(timings)
