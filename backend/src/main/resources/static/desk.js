@@ -23,6 +23,7 @@ ${Array.from({length:5},(_,i)=>`<path transform="translate(${i*6} ${-i*2.5})" d=
 </g></svg>`;
 
 function overview(){
+  $('commandCenter').onclick=commandCenter;
   if(data.history_mode)return historySummary();
   const n=rows.length, over=scored.filter(a=>a.loading_score>1).length;
   const loads=scored.map(a=>a.loading_score).sort((a,b)=>b-a);
@@ -68,6 +69,7 @@ function render(){
        (f==='over' && (data.history_mode?a.history_days>1:a.loading_score>1)) || (f==='under' && (data.history_mode?a.last_days!==null&&a.last_days<=90:a.loading_score<=1))));
   const start=page*size, visible=list.slice(start,start+size);
   if(!visible.includes(current)) current=visible[0];
+  readiness();
   $('slots').textContent=budget;
   $('number').textContent=Math.min(scored.length,budget);
   $('items').innerHTML=visible.map((a,i)=>`<tr class="${a===current?'chosen':''}" data-index="${i}">
@@ -367,4 +369,21 @@ function qualityAudit(){
     <h3>Required remediation</h3><p>Verify the maintenance-to-loading crosswalk with the utility. Confirm when alternative timestamps became available before using them in a forecast. Missing evidence is never zero risk.</p>
     <button class="secondary" id="qualityReview">Open data review</button>`);
   $('qualityReview').onclick=()=>{$('modal').close();switchView(true);};
+}
+
+function readiness(){
+  const selected=Math.min(budget,scored.length);
+  const coverage=rows.length?scored.length/rows.length:0;
+  $('readiness').innerHTML=`<div><span class="eyebrow">Evidence readiness</span><strong>${pct(coverage)}</strong><progress aria-label="Evidence coverage" value="${scored.length}" max="${rows.length||1}"></progress></div><div><span class="eyebrow">Proposed inspections</span><strong>${selected} / ${budget}</strong><p>${budget-selected} unfilled slots</p></div><div><span class="eyebrow">Data review</span><strong>${unknown.length}</strong><button id="readinessReview">Resolve evidence gaps →</button></div>`;
+  $('readinessReview').onclick=()=>switchView(true);
+}
+function commandCenter(){
+  const selected=Math.min(budget,scored.length), coverage=rows.length?scored.length/rows.length:0;
+  const dual=rows.filter(r=>r.evidence_sources===2).length;
+  popup('Operations command center',`<p>${data.history_mode?'Private maintenance evidence':'Synthetic loading demonstration'} · Engineer approval required</p><div class="compareGrid stats"><strong>${rows.length}</strong><strong>${pct(coverage)}</strong><strong>${selected}</strong><span>Fleet candidates</span><span>Evidence coverage</span><span>Proposed visits</span></div><h3>Operational readiness</h3><div class="key">Unscored candidates <b>${unknown.length}</b></div><div class="key">Unfilled slots <b>${budget-selected}</b></div>${data.history_mode?`<div class="key">Dual-source evidence <b>${dual}</b></div>`:''}<h3>Next actions</h3><div class="ops-actions"><button class="secondary" id="opsQueue">Inspect priority queue</button><button class="secondary" id="opsReview">Resolve missing evidence</button><button class="secondary" id="opsPlan">Review crew plan</button><button class="secondary" id="opsEconomics">Pilot economics</button></div><p>Priority scores are screening signals, not validated failure probabilities.</p>`);
+  const go=fn=>()=>{$('modal').close();fn();};
+  $('opsQueue').onclick=go(()=>switchView(false));
+  $('opsReview').onclick=go(()=>switchView(true));
+  $('opsPlan').onclick=go(()=>$('review').click());
+  $('opsEconomics').onclick=go(business);
 }
