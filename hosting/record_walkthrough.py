@@ -30,15 +30,48 @@ async def main():
             await page.goto(BASE if name=="landing" else BASE+"planner.html")
             if name!="landing":
                 await page.wait_for_selector("tr.chosen")
-            if selector:
-                await page.click(selector)
+            await page.add_style_tag(content="html {scroll-behavior:smooth} :focus-visible {outline:3px solid #b7791f !important}")
             await page.screenshot(path=str(OUT/(name+".png")))
             duration=float(subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration","-of","default=noprint_wrappers=1:nokey=1",str(OUT/(name+".mp3"))]))
-            await page.wait_for_timeout(int((duration+3)*1000))
+            start=asyncio.get_running_loop().time()
+            async def click(target):
+                loc=page.locator(target).first
+                await loc.scroll_into_view_if_needed()
+                await loc.hover()
+                await page.wait_for_timeout(650)
+                await loc.click()
+            await page.wait_for_timeout(1400)
+            if selector:
+                await click(selector)
+            await page.wait_for_timeout(2500)
+            if name=="landing":
+                await page.evaluate("window.scrollBy({top:650,behavior:'smooth'})")
+                await page.wait_for_timeout(2500)
+                await page.evaluate("window.scrollTo({top:0,behavior:'smooth'})")
+            elif name=="operations":
+                await click("#opsReview")
+                await page.wait_for_timeout(1800)
+                await click("#commandCenter")
+            elif name=="budget":
+                await page.locator("#custom").fill("5")
+                await page.locator("#crews").fill("2")
+                await page.locator("#visits").fill("2")
+                await click("#apply")
+                await page.wait_for_selector("tr.chosen")
+                assert await page.locator("tr.chosen").count()==5
+            elif name=="schedule":
+                await page.wait_for_selector("#csv")
+                await page.locator("#csv").hover()
+            elif name=="detail":
+                await page.locator("#detail").scroll_into_view_if_needed()
+            elif name=="economics":
+                await page.locator("#economicsSensitivity").scroll_into_view_if_needed()
+            elapsed=asyncio.get_running_loop().time()-start
+            await page.wait_for_timeout(int(max(1,duration+1-elapsed)*1000))
             video=page.video
             await context.close()
             raw=await video.path()
-            subprocess.run(["ffmpeg","-y","-sseof",str(-(duration+1)),"-i",raw,"-i",str(OUT/(name+".mp3")),"-vf","fps=25,setsar=1,fade=t=in:d=0.25,fade=t=out:st="+str(max(0,duration-0.25))+":d=0.25","-af","loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000","-c:v","libx264","-crf","18","-pix_fmt","yuv420p","-c:a","aac","-ar","48000","-b:a","128k","-shortest",str(OUT/(name+".mp4"))],check=True)
+            subprocess.run(["ffmpeg","-y","-sseof",str(-(duration+0.5)),"-i",raw,"-i",str(OUT/(name+".mp3")),"-vf","fps=25,setsar=1,fade=t=in:d=0.25,fade=t=out:st="+str(max(0,duration-0.25))+":d=0.25","-af","loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000","-c:v","libx264","-crf","18","-pix_fmt","yuv420p","-c:a","aac","-ar","48000","-b:a","128k","-shortest",str(OUT/(name+".mp4"))],check=True)
         await browser.close()
     manifest=OUT/"concat.txt"
     manifest.write_text("".join("file '"+name+".mp4'\n" for name,_,_ in SCENES))
