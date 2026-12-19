@@ -69,7 +69,7 @@ async function fleetPreview(){
    const response=await fetch('/api/v1/transformers',{signal:AbortSignal.timeout(8000)});
    if(!response.ok)throw Error('Unavailable');
    const payload=await response.json();
-   fleet=Array.isArray(payload)?payload:payload.transformers||payload.candidates||payload.rows;
+   fleet=Array.isArray(payload)?payload:payload.ranking||payload.transformers||payload.candidates||payload.rows;
    if(!Array.isArray(fleet))throw Error('Unexpected response');
    render(tabs.find(t=>t.getAttribute('aria-pressed')==='true').dataset.preview);
  }catch{target.textContent='Live preview unavailable. Open the planner to retry.';}
