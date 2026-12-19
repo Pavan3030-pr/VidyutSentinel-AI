@@ -19,9 +19,15 @@ class ReplayTests(TestCase):
             self.assertTrue(all(max(v)==split for v in history.values()))
             return [dict(asset_id=k,engineering_score=1) for k in sorted(ids,reverse=True)],'test'
         folds=replay(events,end,check)
-        self.assertEqual(len(folds),1)
-        f=folds[0]
+        self.assertEqual(len(folds),3)
+        self.assertTrue(all(f['skip_reason']=='Insufficient historical cohort' for f in folds[:2]))
+        f=folds[2]
+        self.assertEqual(f['winner'],'hybrid')
+        self.assertIn('frequency_blend',f['benchmark'])
+        self.assertEqual(len(f['benchmark']['frequency_blend']),4)
         self.assertEqual((f['active'],f['recent'],f['weighted'],f['hybrid']),(1,0,0,1))
 
     def test_no_eligible_window(self):
-        self.assertEqual(replay({},date(2026,5,31),None),[])
+        folds=replay({},date(2026,5,31),None)
+        self.assertEqual(len(folds),3)
+        self.assertTrue(all(f['skip_reason'] and not f['benchmark'] for f in folds))
