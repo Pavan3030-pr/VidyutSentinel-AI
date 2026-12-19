@@ -72,6 +72,7 @@ with sync_playwright() as p:
     page.click("#prev")
     page.click("#missing")
     assert "Awaiting evidence" in page.inner_text("#detail")
+    assert "Collect a dated peak reading" in page.inner_text("#detail")
     page.click("#queue")
     page.fill("#query","nothing-here")
     assert "No matches" in page.inner_text("#items")
@@ -148,6 +149,7 @@ with sync_playwright() as p:
             page.keyboard.press("Escape")
             page.click("#missing")
             assert "Evidence unavailable" in page.inner_text("#detail")
+            assert "verified loading link" in page.inner_text("#detail")
         assert not any(x.startswith("http") for x in requests)
     assert not errors,errors
     browser.close()
