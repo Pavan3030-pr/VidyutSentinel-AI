@@ -26,7 +26,12 @@ with sync_playwright() as p:
             page.set_viewport_size({"width":width,"height":850})
             assert page.evaluate("document.documentElement.scrollWidth")<=width,width
         capture('01-landing')
-        page.click('a[href="planner.html?view=missing"]')
+        page.wait_for_selector("#preview-content .preview-list li")
+        assert "300 scored candidates" in page.inner_text("#preview-content")
+        page.click('[data-preview="review"]')
+        assert "29 awaiting evidence" in page.inner_text("#preview-content")
+        assert page.get_attribute("#preview-link","href")=="planner.html?view=missing"
+        page.click("#preview-link")
         page.wait_for_selector("tr.chosen")
         assert page.inner_text("#title")=="Data review"
         page.click(".brand")
