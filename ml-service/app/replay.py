@@ -22,9 +22,11 @@ def replay(events, cutoff, scorer):
                 for k,days in events.items()}
         past = {k:v for k,v in past.items() if v}
         if len(past) <= 20:
+            folds.append(dict(start=(split+timedelta(days=1)).isoformat(),end=end.isoformat(),eligible=len(past),active=0,skip_reason='Insufficient historical cohort',benchmark={}))
             continue
         active = {k for k in past if any(split < d <= end for d in events[k])}
         if not active:
+            folds.append(dict(start=(split+timedelta(days=1)).isoformat(),end=end.isoformat(),eligible=len(past),active=0,skip_reason='No observed repeat notifications',benchmark={}))
             continue
         ranked, model = scorer(set(past), past, {}, split)
         recent = sorted(past, key=lambda k: ((split-max(past[k])).days,k))
@@ -32,8 +34,14 @@ def replay(events, cutoff, scorer):
         def hits(keys):
             return len(set(keys[:20]) & active)
         rankings={'recent':recent,'weighted':[r['asset_id'] for r in base],'hybrid':[r['asset_id'] for r in ranked], 'frequency':sorted(past,key=lambda k:(-len(past[k]),k))}
+        # Fixed challenger, not tuned on observed outcomes.
+        frequency=rankings['frequency']
+        position={key:i for i,key in enumerate(frequency)}
+        hybrid_position={key:i for i,key in enumerate(rankings['hybrid'])}
+        rankings['frequency_blend']=sorted(past,key=lambda key:(.75*position[key]+.25*hybrid_position[key],key))
         benchmark={name:[metrics(keys,active,k) for k in (5,10,20,50)] for name,keys in rankings.items()}
-        folds.append(dict(benchmark=benchmark,start=(split+timedelta(days=1)).isoformat(), end=end.isoformat(),
+        winner=max(benchmark,key=lambda name:benchmark[name][2]['ndcg'])
+        folds.append(dict(winner=winner,benchmark=benchmark,start=(split+timedelta(days=1)).isoformat(), end=end.isoformat(),
                           eligible=len(past), active=len(active), model=model,
                           recent=hits(recent), weighted=hits([r['asset_id'] for r in base]),
                           hybrid=hits([r['asset_id'] for r in ranked])))
