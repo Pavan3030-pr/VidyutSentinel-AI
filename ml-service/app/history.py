@@ -82,7 +82,7 @@ def kind(value):
     return "unclassified"
 
 
-def score(ids,events,loads,cutoff):
+def score(ids,events,loads,cutoff,half_life=90,load_weight=.35,anomaly_weight=.10):
     # One feature record per candidate. Repeated notifications on a day
     # are retained in the audit but only the strongest counts toward burden.
     result=[]
@@ -91,12 +91,12 @@ def score(ids,events,loads,cutoff):
         days=events.get(key,{})
         load=loads.get(key)
         age=min(((cutoff-d).days for d in days),default=None)
-        burden=sum(w*2**(-((cutoff-d).days/90)) for d,w in sorted(days.items()))
+        burden=sum(w*2**(-((cutoff-d).days/half_life)) for d,w in sorted(days.items()))
         pressure=burden/(1+burden)
         if load is None and age is None:
             base=None
         else:
-            base=100*pressure if load is None else 100*(.65*pressure+.35*load/(1+load))
+            base=100*pressure if load is None else 100*((1-load_weight)*pressure+load_weight*load/(1+load))
         row=dict(asset_id=key,history_days=len(days),last_days=age,loading_score=load,
                  engineering_score=base,anomaly_bonus=None if base is None else 0.,
                  hybrid_score=base,evidence_status="unknown" if base is None else "observed",
@@ -114,7 +114,7 @@ def score(ids,events,loads,cutoff):
         for (row,v),val in zip(features,raw):
             # Low activity alone cannot earn a bonus.
             pct=float((raw<val).mean())
-            bonus=.10*(100-row["engineering_score"])*pct*min(1.,v[2]/2)
+            bonus=anomaly_weight*(100-row["engineering_score"])*pct*min(1.,v[2]/2)
             row["anomaly_bonus"]=bonus
             row["hybrid_score"]+=bonus
         status="fitted_snapshot"
@@ -301,7 +301,19 @@ def prepare(paths, crosswalk=None):
         loading=row["loading_score"] is not None
         row["evidence_sources"]=int(history)+int(loading)
         row["evidence_confidence"]="dual_source" if history and loading else "single_source" if history or loading else "unavailable"
-    payload=dict(stability=stability,forecast_window=[a.isoformat(),b.isoformat()] if windows else None,
+    sensitivity=[]
+    for label,half,load_weight,anomaly_weight in [
+        ("Short memory",45,.35,.10),("Long memory",180,.35,.10),
+        ("Lower load weight",90,.15,.10),("Higher load weight",90,.55,.10),
+        ("No anomaly bonus",90,.35,0.)]:
+        alternative,_=score(ids,events,loads,cutoff,half,load_weight,anomaly_weight)
+        comparisons=[]
+        for k in (5,10,20,50):
+            left={r["asset_id"] for r in ranked[:k] if r["hybrid_score"] is not None}
+            right={r["asset_id"] for r in alternative[:k] if r["hybrid_score"] is not None}
+            comparisons.append(dict(k=k,overlap=len(left&right),jaccard=len(left&right)/len(left|right) if left|right else None))
+        sensitivity.append(dict(label=label,half_life=half,load_weight=load_weight,anomaly_weight=anomaly_weight,comparisons=comparisons))
+    payload=dict(sensitivity=sensitivity,stability=stability,forecast_window=[a.isoformat(),b.isoformat()] if windows else None,
                 data_mode="private",history_mode=True,input_issues=dict(issues),model_status=status,cutoff=cutoff.isoformat(),
                 replay=replay(events,cutoff,score),
                 coverage_diagnostics=dict(diagnostics, candidates_total=len(ids), candidates_with_history=len(ids.intersection(events)), candidates_with_linked_load=len(loads), candidates_scored=sum(r["hybrid_score"] is not None for r in ranked)),
