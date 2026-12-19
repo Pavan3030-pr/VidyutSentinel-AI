@@ -70,7 +70,6 @@ function render(){
        (f==='over' && (data.history_mode?a.history_days>1:a.loading_score>1)) || (f==='under' && (data.history_mode?a.last_days!==null&&a.last_days<=90:a.loading_score<=1))));
   const start=page*size, visible=list.slice(start,start+size);
   if(!visible.includes(current)) current=visible[0];
-  readiness();
   $('slots').textContent=budget;
   $('number').textContent=Math.min(scored.length,budget);
   $('items').innerHTML=visible.map((a,i)=>`<tr class="${a===current?'chosen':''}" data-index="${i}">
