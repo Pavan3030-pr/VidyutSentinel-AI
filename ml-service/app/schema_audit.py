@@ -30,7 +30,7 @@ def audit(root):
                         values.add(value)
                 item.update(distinct=len(values),invalid=invalid)
                 keys[(label,name)]=values
-            elif re.search(r"date$|^observed_on$",name,re.I) and path.parent.name in {"train","reference"}:
+            elif re.search(r"date$|^observed_on$|^malfunct_(start|end)$",name,re.I) and path.parent.name in {"train","reference"}:
                 missing=invalid=0
                 for row in read(path,[name]):
                     if row[name] is None:
