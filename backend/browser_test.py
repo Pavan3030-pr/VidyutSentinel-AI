@@ -9,6 +9,12 @@ with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.environ.get("CHROME") or shutil.which("google-chrome"))
     page=browser.new_page()
     page.set_default_timeout(6000)
+    from pathlib import Path
+    capture_dir=os.environ.get("SCREENSHOT_DIR")
+    def capture(name):
+        if capture_dir:
+            Path(capture_dir).mkdir(parents=True,exist_ok=True)
+            page.screenshot(path=str(Path(capture_dir)/(name+".png")),full_page=True,animations="disabled")
     errors=[]
     requests=[]
     page.on("pageerror",lambda e: errors.append(str(e)))
@@ -18,6 +24,7 @@ with sync_playwright() as p:
         for width in (320,390,768,900,1024,1366):
             page.set_viewport_size({"width":width,"height":850})
             assert page.evaluate("document.documentElement.scrollWidth")<=width,width
+        capture('01-landing')
         page.click('a[href="planner.html?view=missing"]')
         page.wait_for_selector("tr.chosen")
         assert page.inner_text("#title")=="Data review"
@@ -41,7 +48,9 @@ with sync_playwright() as p:
         page.set_viewport_size({"width":width,"height":850})
         assert page.evaluate("document.documentElement.scrollWidth")<=width,width
     assert "evidence readiness" in page.inner_text("#readiness").lower()
+    capture("02-planner")
     page.click("#commandCenter")
+    capture("03-operations")
     assert "Operations command center" in page.inner_text("#content")
     page.click("#opsReview")
     assert page.inner_text("#title")=="Data review"
@@ -53,6 +62,7 @@ with sync_playwright() as p:
     page.wait_for_selector("#csv")
     page.keyboard.press("Escape")
     page.click("#compare")
+    capture("04-ranking-comparison")
     assert "At the inspection cutoff" in page.inner_text("#content")
     assert "No verified breakdown results" in page.inner_text("#content")
     assert page.evaluate("document.querySelector('#modal').scrollWidth<=document.querySelector('#modal').clientWidth")
@@ -65,6 +75,7 @@ with sync_playwright() as p:
     page.click("#restore")
     assert "Conservative" in page.inner_text("#economicsSensitivity")
     assert "Optimistic" in page.inner_text("#economicsSensitivity")
+    capture("05-pilot-economics")
     with page.expect_download() as economics_download:
         page.click("#exportEconomics")
     report = economics_download.value.path().read_text(encoding="utf-8")
@@ -81,6 +92,7 @@ with sync_playwright() as p:
     page.click("#missing")
     assert "Awaiting evidence" in page.inner_text("#detail")
     assert "Collect a dated peak reading" in page.inner_text("#detail")
+    capture("06-data-review")
     page.click("#queue")
     page.fill("#query","nothing-here")
     assert "No matches" in page.inner_text("#items")
@@ -101,6 +113,7 @@ with sync_playwright() as p:
     page.click("#review")
     page.wait_for_selector("#print")
     assert "5 selected" in page.inner_text("#content")
+    capture("07-crew-schedule")
     assert page.locator("#crewList div").count()==3
     page.select_option("#crewPick","2")
     assert page.locator("#crewList div").count()==2
