@@ -288,7 +288,20 @@ def prepare(paths, crosswalk=None):
     diagnostics["candidates_without_matching_history"]=len(ids-seen_candidate_ids)
     diagnostics["candidates_missing_date_without_eligible_history"]=len(candidate_missing_date_ids-events.keys())
     diagnostics["candidates_future_without_eligible_history"]=len(candidate_future_ids-events.keys())
-    payload=dict(forecast_window=[a.isoformat(),b.isoformat()] if windows else None,
+    # Compare the fitted hybrid against the transparent engineering ordering.
+    stability=[]
+    baseline=rank_scores(ranked,"engineering_score")
+    for k in (5,10,20,50):
+        left={r["asset_id"] for r in ranked[:k] if r["hybrid_score"] is not None}
+        right={r["asset_id"] for r in baseline[:k] if r["engineering_score"] is not None}
+        stability.append(dict(k=k,hybrid_count=len(left),baseline_count=len(right),
+                              overlap=len(left&right),jaccard=len(left&right)/len(left|right) if left|right else None))
+    for row in ranked:
+        history=row["history_days"]>0
+        loading=row["loading_score"] is not None
+        row["evidence_sources"]=int(history)+int(loading)
+        row["evidence_confidence"]="dual_source" if history and loading else "single_source" if history or loading else "unavailable"
+    payload=dict(stability=stability,forecast_window=[a.isoformat(),b.isoformat()] if windows else None,
                 data_mode="private",history_mode=True,input_issues=dict(issues),model_status=status,cutoff=cutoff.isoformat(),
                 replay=replay(events,cutoff,score),
                 coverage_diagnostics=dict(diagnostics, candidates_total=len(ids), candidates_with_history=len(ids.intersection(events)), candidates_with_linked_load=len(loads), candidates_scored=sum(r["hybrid_score"] is not None for r in ranked)),
