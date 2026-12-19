@@ -30,7 +30,13 @@ with sync_playwright() as p:
         page.wait_for_selector("tr.chosen")
         assert page.inner_text("#title")=="Data review"
         page.click(".brand")
-        page.locator("#crews").press("ArrowLeft")
+        page.locator("#crews").press("Home")
+        page.locator("#crews").press("ArrowRight")
+        page.locator("#crews").press("ArrowRight")
+        page.locator("#visits").press("Home")
+        for _ in range(4): page.locator("#visits").press("ArrowRight")
+        assert page.input_value("#crews")=="3"
+        assert page.input_value("#visits")=="5"
         assert page.inner_text("#total")=="15 visits"
         page.click("#build")
         page.wait_for_selector("tr.chosen")
