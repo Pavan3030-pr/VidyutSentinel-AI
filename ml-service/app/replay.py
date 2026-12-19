@@ -46,3 +46,15 @@ def replay(events, cutoff, scorer):
                           recent=hits(recent), weighted=hits([r['asset_id'] for r in base]),
                           hybrid=hits([r['asset_id'] for r in ranked])))
     return folds
+
+
+def selection_policy(folds):
+    """Report exploratory evidence; never promote on the same tuning windows."""
+    eligible=[f for f in folds if f.get("benchmark")]
+    methods=sorted(set.intersection(*(set(f["benchmark"]) for f in eligible))) if eligible else []
+    averages={m:sum(f["benchmark"][m][2]["ndcg"] for f in eligible)/len(eligible) for m in methods}
+    leader=max(averages,key=averages.get) if averages else None
+    return dict(status="independent_validation_required",production="hybrid",exploratory_leader=leader,
+                eligible_windows=len(eligible),positive_proxy_events=sum(f["active"] for f in eligible),
+                mean_ndcg_at_20=averages,
+                reason="Do not promote a challenger using the same exploratory windows. Compare frozen methods on independently verified outcomes.")
