@@ -46,14 +46,15 @@ function business(){
   const count=Math.min(budget,scored.length);
   popup('Pilot economics',`<p>Illustrative assumptions for ${count} visits per round. Replace with local costs. Avoided events are hypothetical and independent of the priority scores.</p>
   <div class="fields">${assumptions.map(([key,label,,min,max,step=1])=>`<label>${label}<input type="number" id="s-${key}" value="${scenario[key]}" min="${min}" max="${max}" step="${step}" required></label>`).join('')}</div>
-  <div id="economics" aria-live="polite"></div><button class="secondary" id="restore">Reset assumptions</button>`);
+  <div id="economics" aria-live="polite"></div><div id="economicsSensitivity"></div><button class="secondary" id="restore">Reset assumptions</button>`);
   function calculate(){
     const inputs=assumptions.map(([key])=>$('s-'+key));
     if(inputs.some(i=>!i.validity.valid)){
-      $('economics').textContent='Enter a valid value in each field.';return;
+      $('economics').textContent='Enter a valid value in each field.';$('economicsSensitivity').textContent='';return;
     }
     inputs.forEach(i=>scenario[i.id.slice(2)]=i.valueAsNumber);
     const m=model(scenario,count);
+    $('economicsSensitivity').innerHTML='<h3>Scenario sensitivity</h3><p>Illustrative avoided-event assumptions, not model predictions.</p>'+[0.5,1,1.5].map((factor,i)=>{const yieldRate=Math.min(100,scenario.yield*factor);const result=model({...scenario,yield:yieldRate},count);return `<div class="line spread"><span>${['Conservative','Base','Optimistic'][i]} · ${yieldRate.toFixed(2)} events / 100 visits</span><strong>${rupees(result.npv)} NPV</strong></div>`;}).join('');
     const stat=(k,v)=>`<div class="line spread"><span>${k}</span><strong>${v}</strong></div>`;
     $('economics').innerHTML=`<div class="result"><div class="label">Three-year net present value</div>
     <div class="score">${rupees(m.npv)}</div>
