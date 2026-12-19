@@ -46,7 +46,7 @@ function business(){
   const count=Math.min(budget,scored.length);
   popup('Pilot economics',`<p>Illustrative assumptions for ${count} visits per round. Replace with local costs. Avoided events are hypothetical and independent of the priority scores.</p>
   <div class="fields">${assumptions.map(([key,label,,min,max,step=1])=>`<label>${label}<input type="number" id="s-${key}" value="${scenario[key]}" min="${min}" max="${max}" step="${step}" required></label>`).join('')}</div>
-  <div id="economics" aria-live="polite"></div><div id="economicsSensitivity"></div><button class="secondary" id="restore">Reset assumptions</button>`);
+  <div id="economics" aria-live="polite"></div><div id="economicsSensitivity"></div><button class="secondary" id="restore">Reset assumptions</button> <button class="secondary" id="exportEconomics">Export executive summary CSV</button>`);
   function calculate(){
     const inputs=assumptions.map(([key])=>$('s-'+key));
     if(inputs.some(i=>!i.validity.valid)){
@@ -67,6 +67,13 @@ function business(){
     ${stat('Simple payback',m.payback===null||m.payback>3?'Beyond horizon':m.payback.toFixed(2)+' years')}</div>
     <p>${m.threshold===null||m.threshold>100?'No feasible break-even under these inputs.':'To recover all undiscounted costs in three years, prevent at least '+minimumRate(m.threshold)+' events per 100 visits.'} Flat year-end flows, no residual value. ROI divides net gain by all costs.</p>`;
   }
+  $('exportEconomics').onclick=()=>{
+    if(assumptions.some(([key])=>!$('s-'+key).validity.valid))return;
+    const m=model(scenario,count);
+    const rows=[['Metric','Value'],['Scope',data.history_mode?'Private aggregate':'Synthetic demonstration'],['Visits per round',count],...assumptions.map(([k,label])=>[label,scenario[k]]),['Three-year NPV INR',m.npv],['Annual net INR',m.net],['Undiscounted break-even events per 100 visits',m.threshold??'Unavailable'],['Evidence','Illustrative assumptions; not validated savings']];
+    const url=URL.createObjectURL(new Blob([planCsv(rows)],{type:'text/csv;charset=utf-8'}));
+    const link=document.createElement('a');link.href=url;link.download='vidyutsentinel-pilot-economics.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  };
   $('restore').onclick=()=>{for(const [k,,v] of assumptions)$('s-'+k).value=v;calculate();};
   $('content').querySelector('.fields').oninput=calculate;
   calculate();
