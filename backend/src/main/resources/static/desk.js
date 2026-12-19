@@ -118,7 +118,7 @@ function details(){
     ${Number.isInteger(frequency)?`<p>Selected in ${frequency} of ${data.stability.trials} top-20 load stress tests.</p>`:''}
     <hr><h3>${a.rank<=budget?'In the inspection plan':'Outside the current plan'}</h3>
     <p>${a.rank<=budget?'Review the reading and service history before dispatch.':'Current capacity covers the first '+budget+' scored units.'}</p>` }
-    <button id="return" class="secondary">Back to queue ↑</button></div>`;
+    ${actionChecklist(a)}<button id="return" class="secondary">Back to queue ↑</button></div>`;
   $('return').onclick=()=>document.querySelector('tr.chosen button')?.focus();
 }
 function popup(title,html){
@@ -291,7 +291,7 @@ function historyDetail(a){
     <p>${a.loading_score===null?'No linked peak reading.':'Peak load '+pct(a.loading_score)+' of rating.'}</p>
     <hr><h3>${a.rank<=budget?'In the inspection plan':'Outside the current plan'}</h3><p>Review the latest work order and confirm the current condition before dispatch.</p>`}
     ${review&&a.reason_codes?.length?'<h3>Evidence gaps</h3>'+a.reason_codes.map(code=>'<p>'+esc(({NO_MATCHING_HISTORY:'No matching maintenance history',MISSING_NOTIFICATION_DATE:'Missing notification date',POST_CUTOFF_HISTORY:'History after forecast cutoff',NO_LINKED_LOADING:'No verified loading link'})[code]||code)+'</p>').join(''):''}
-    <button id="return" class="secondary">Back to queue ↑</button></div>`;
+    ${actionChecklist(a)}<button id="return" class="secondary">Back to queue ↑</button></div>`;
   $('return').onclick=()=>document.querySelector('tr.chosen button')?.focus();
 }
 
@@ -386,4 +386,10 @@ function commandCenter(){
   $('opsReview').onclick=go(()=>switchView(true));
   $('opsPlan').onclick=go(()=>$('review').click());
   $('opsEconomics').onclick=go(business);
+}
+
+function actionChecklist(a){
+  const actions=review?(data.history_mode?['Confirm the maintenance identifier against the asset register.','Obtain dated work records and a verified loading link.']:['Confirm the asset identifier.','Collect a dated peak reading and rated capacity.']):data.history_mode?['Review recent work orders and repeat notifications.','Confirm current loading and physical condition with the utility.']:['Confirm the reading and rated capacity.','Review service history and telemetry quality.'];
+  if(!review)actions.push('Have a qualified engineer approve the inspection scope before dispatch.');
+  return '<section class="action-checklist"><h3>Recommended next actions</h3><ol>'+actions.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol><p>Suggested review steps, not an automatic dispatch or diagnosis.</p></section>';
 }
