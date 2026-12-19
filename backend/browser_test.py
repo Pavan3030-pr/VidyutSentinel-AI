@@ -68,6 +68,8 @@ with sync_playwright() as p:
     assert "evidence readiness" in page.inner_text("#readiness").lower()
     capture("02-planner")
     page.click("#commandCenter")
+    assert page.get_attribute("#commandCenter","aria-pressed")=="true"
+    assert page.evaluate("document.activeElement.id")=="dialogTitle"
     capture("03-operations")
     assert "Daily capacity" in page.inner_text("#content")
     assert page.locator("[data-ops-asset]").count()==5
@@ -100,6 +102,7 @@ with sync_playwright() as p:
     page.click("#restore")
     assert "Conservative" in page.inner_text("#economicsSensitivity")
     assert "Optimistic" in page.inner_text("#economicsSensitivity")
+    assert page.locator(".cashflow-row").count()==4
     capture("05-pilot-economics")
     with page.expect_download() as economics_download:
         page.click("#exportEconomics")
@@ -117,6 +120,12 @@ with sync_playwright() as p:
     page.click("#missing")
     assert "Awaiting evidence" in page.inner_text("#detail")
     assert "Collect a dated peak reading" in page.inner_text("#detail")
+    assert page.is_visible("#gapFilter")
+    page.select_option("#gapFilter","MISSING_READING")
+    page.select_option("#resolutionStatus","1")
+    page.select_option("#resolutionFilter","1")
+    assert page.locator("tr[data-index]").count()==1
+    page.select_option("#resolutionFilter","")
     capture("06-data-review")
     page.click("#queue")
     page.fill("#query","nothing-here")
@@ -138,6 +147,7 @@ with sync_playwright() as p:
     page.click("#review")
     page.wait_for_selector("#print")
     assert "5 selected" in page.inner_text("#content")
+    assert page.is_visible("#inspectionTracker")
     capture("07-crew-schedule")
     assert page.locator("#crewList div").count()==3
     page.select_option("#crewPick","2")
@@ -162,6 +172,15 @@ with sync_playwright() as p:
     page.click("#guide")
     page.keyboard.press("Escape")
     if url.startswith("http"):
+        page.keyboard.press("Escape")
+        page.route("**/api/v1/inspection-plan?*",lambda route:route.fulfill(status=503,body=""))
+        page.click("#review")
+        page.wait_for_selector("#retryPlan")
+        assert not page.is_visible("#csv")
+        page.unroute("**/api/v1/inspection-plan?*")
+        page.click("#retryPlan")
+        page.wait_for_selector("#csv")
+        page.keyboard.press("Escape")
         page.route("**/api/v1/transformers",lambda route:route.fulfill(status=503,body=""))
         page.reload()
         page.wait_for_selector("#retry")
