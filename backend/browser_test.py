@@ -48,6 +48,12 @@ with sync_playwright() as p:
     for width in (320,390,768,900,1024,1366):
         page.set_viewport_size({"width":width,"height":850})
         assert page.evaluate("document.documentElement.scrollWidth")<=width,width
+    assert page.evaluate("getComputedStyle(document.querySelector('header')).position")== "fixed"
+    assert page.evaluate("document.querySelector('#main-workspace').getBoundingClientRect().left >= document.querySelector('header').getBoundingClientRect().right")
+    page.set_viewport_size({"width":390,"height":844})
+    assert page.evaluate("getComputedStyle(document.querySelector('header')).position")!="fixed"
+    assert page.evaluate("document.querySelector('#queue').getBoundingClientRect().height>=44")
+    page.set_viewport_size({"width":1366,"height":850})
     assert "evidence readiness" in page.inner_text("#readiness").lower()
     capture("02-planner")
     page.click("#commandCenter")
