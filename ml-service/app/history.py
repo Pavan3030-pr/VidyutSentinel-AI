@@ -161,11 +161,12 @@ def prepare(paths):
         if a>b:
             raise ValueError("Reversed forecast dates")
         cutoff=min(CUTOFF,a-timedelta(days=1))
+    alternate_dates=[n for n in ("malfunct_start","malfunct_end") if n in tnames]
     types,mentions=Counter(),Counter()
     events=defaultdict(dict)
     excluded=missing=0
     diagnostics=Counter()
-    for r in read(train,[asset,when,category,note]):
+    for r in read(train,[asset,when,category,note]+alternate_dates):
         diagnostics["training_rows"]+=1
         d=optional_day(r[when])
         key=history_key(r)
@@ -178,6 +179,13 @@ def prepare(paths):
             if d is None:
                 diagnostics["candidate_rows_invalid_date"]+=1
         if d is None:
+            # Alternate timestamps are diagnostic, not proof of notification availability.
+            for field in alternate_dates:
+                alt=optional_day(r[field])
+                if alt is not None:
+                    diagnostics[field+"_available"]+=1
+                    if alt<=cutoff and key in ids:
+                        diagnostics[field+"_candidate_before_cutoff"]+=1
             issues["history_date"]+=1
             continue
         if d>cutoff:
