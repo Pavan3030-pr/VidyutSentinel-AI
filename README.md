@@ -35,6 +35,10 @@ These checks establish software behavior on generated data. No utility failure a
 
 [Model intelligence](docs/model-intelligence.md) · [90-day utility pilot](docs/utility-pilot.md) · [Production recovery](docs/production-recovery.md)
 
+## Competition evidence
+
+[Latest production screenshots (ZIP)](https://github.com/Pavan3030-pr/VidyutSentinel-AI/actions/runs/50456390925/artifacts/17297275983) · [Final evaluation](docs/final-evaluation.md) · [Jury walkthrough](docs/jury-walkthrough.md)
+
 ## Release verification
 
 The public synthetic release passed the [production audit](https://github.com/Pavan3030-pr/VidyutSentinel-AI/actions/runs/50455889427), [browser and integration suite](https://github.com/Pavan3030-pr/VidyutSentinel-AI/actions/runs/50455889404), and [source security checks](https://github.com/Pavan3030-pr/VidyutSentinel-AI/actions/runs/50455889410). A bounded concurrent test of 24 requests with four workers measured 347 ms p95 in an earlier release; this is not a capacity guarantee.
