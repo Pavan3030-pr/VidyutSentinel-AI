@@ -101,3 +101,6 @@ dialog h3,dialog .primary{margin-top:20px}dialog .primary{width:100%}
 #csv{margin:12px 14px 0 0}
 .activity{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
 @media(max-width:580px){#compare{order:3;width:100%;border:1px solid var(--line);height:38px}.actions button{min-width:0}.compareGrid{font-size:12px}dialog{padding:18px}.stats span{font-size:11px}}
+
+/* Keyboard and narrow-screen workspace navigation */
+.skip-link{position:absolute;left:1rem;top:1rem;transform:translateY(-200%);z-index:100;background:#fff;color:#35216e;padding:12px 18px;border:2px solid currentColor;border-radius:6px}.skip-link:focus{transform:none} :focus-visible{outline:3px solid #603db7;outline-offset:3px}.queue-scroll{max-width:100%;overflow-x:auto}.queue-scroll table{width:100%}@media(max-width:600px){.queue-scroll table{min-width:520px}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
