@@ -11,9 +11,11 @@ SCENES = [
 ("landing", None, "Welcome to Vidyut Sentinel AI. Distribution utilities need to decide which transformers to inspect first, even when maintenance records are incomplete. Our product turns available evidence into a practical inspection plan."),
 ("planner", None, "This is the inspection workspace. The public demonstration uses synthetic data: three hundred and twenty nine candidates, three hundred scored and twenty nine awaiting evidence. These are demonstration counts, not verified failure predictions."),
 ("operations", "#commandCenter", "The operations centre shows evidence coverage and proposed visits. Assets without sufficient evidence are routed to data review instead of receiving invented scores."),
+("detail", "tr.chosen", "Each selected transformer has an evidence-based explanation and a practical action checklist. The operator can inspect the reasons behind its priority rather than relying on a black box."),
 ("comparison", "#compare", "Here we compare ranking approaches at the inspection cutoff. Agreement between rankings helps operators understand sensitivity, but does not establish failure prediction accuracy."),
 ("economics", "#business", "The economics workspace lets utilities explore conservative, base and optimistic assumptions. The projected financial outcomes are illustrative, not guaranteed savings."),
 ("review", "#missing", "The data review queue identifies candidates that need more evidence. Operators can collect dated readings and verify asset identity before prioritising them."),
+("budget", "#budget", "Inspection capacity is a real constraint. Here the operator can adjust the available crew capacity and visit budget before building a plan. Unscored assets remain outside the ranked selection."),
 ("schedule", "#review", "The crew schedule turns a selected inspection budget into actionable visits. The plan can be exported for operational review. Vidyut Sentinel is designed for a measured utility pilot, with safety and evidence quality at its centre.")
 ]
 
@@ -32,15 +34,16 @@ async def main():
                 await page.click(selector)
             await page.screenshot(path=str(OUT/(name+".png")))
             duration=float(subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration","-of","default=noprint_wrappers=1:nokey=1",str(OUT/(name+".mp3"))]))
-            await page.wait_for_timeout(int((duration+2)*1000))
+            await page.wait_for_timeout(int((duration+3)*1000))
             video=page.video
             await context.close()
             raw=await video.path()
-            subprocess.run(["ffmpeg","-y","-sseof",str(-duration),"-i",raw,"-i",str(OUT/(name+".mp3")),"-c:v","libx264","-pix_fmt","yuv420p","-c:a","aac","-shortest",str(OUT/(name+".mp4"))],check=True)
+            subprocess.run(["ffmpeg","-y","-sseof",str(-(duration+1)),"-i",raw,"-i",str(OUT/(name+".mp3")),"-vf","fps=25,setsar=1,fade=t=in:d=0.25,fade=t=out:st="+str(max(0,duration-0.25))+":d=0.25","-af","loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000","-c:v","libx264","-crf","18","-pix_fmt","yuv420p","-c:a","aac","-ar","48000","-b:a","128k","-shortest",str(OUT/(name+".mp4"))],check=True)
         await browser.close()
     manifest=OUT/"concat.txt"
     manifest.write_text("".join("file '"+name+".mp4'\n" for name,_,_ in SCENES))
-    subprocess.run(["ffmpeg","-y","-f","concat","-safe","0","-i",str(manifest),"-c","copy",str(OUT/"VidyutSentinel-Jury.mp4")],check=True)
+    subprocess.run(["ffmpeg","-y","-f","concat","-safe","0","-i",str(manifest),"-vf","fps=25,setpts=N/(25*TB)","-af","aresample=48000,asetpts=N/SR/TB","-c:v","libx264","-crf","18","-pix_fmt","yuv420p","-c:a","aac","-b:a","128k","-movflags","+faststart",str(OUT/"VidyutSentinel-Jury.mp4")],check=True)
+    subprocess.run(["ffmpeg","-v","error","-xerror","-i",str(OUT/"VidyutSentinel-Jury.mp4"),"-f","null","-"],check=True)
     subprocess.run(["ffprobe","-v","error","-show_streams","-show_format",str(OUT/"VidyutSentinel-Jury.mp4")],check=True)
 
 if __name__=="__main__":
