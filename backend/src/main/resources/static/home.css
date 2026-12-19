@@ -41,3 +41,8 @@ input{width:100%;margin:10px 0 22px;accent-color:var(--v);cursor:pointer}.total{
 .preview-tabs{display:flex;gap:8px;border-bottom:1px solid #ded9e7;margin-top:20px}.preview-tabs button{font:inherit;font-size:14px;background:transparent;border:0;border-bottom:3px solid transparent;min-height:44px;padding:8px 12px;color:#605e69;cursor:pointer}.preview-tabs button[aria-pressed=true]{color:#5938a6;border-color:#5938a6;font-weight:650}
 .preview-count{font-size:14px;margin-top:16px}.preview-list{list-style:none;padding:0;margin:8px 0 20px}.preview-list li{padding:12px 0;border-bottom:1px solid #ece8ef;font-size:14px}.preview-list li span{color:#605e69;text-align:right}.preview-frame .primary{width:fit-content;margin-top:16px}
 @media(max-width:760px){.product-preview{grid-template-columns:1fr;padding-block:36px}.preview-top{flex-wrap:wrap}}
+
+/* Shared product design tokens: keep identical in home.css and desk.css for offline packaging. */
+:root{--vs-brand:#5938a6;--vs-brand-hover:#442788;--vs-ink:#252237;--vs-muted:#605e69;--vs-border:#dedbe1;--vs-canvas:#faf9f6;--vs-surface:#fff;--vs-radius:12px;--vs-control-radius:9px;--vs-focus:#5938a6;--vs-space:8px;--vs-target:44px}
+body{color:var(--vs-ink);background:var(--vs-canvas)}:focus-visible{outline:3px solid var(--vs-focus);outline-offset:3px}.primary{background:var(--vs-brand);border-radius:var(--vs-control-radius);min-height:var(--vs-target)}.primary:hover{background:var(--vs-brand-hover)}
+body{--v:var(--vs-brand);--line:var(--vs-border)}.launch{border-radius:var(--vs-control-radius);min-height:var(--vs-target)}.capacityBox{border-radius:var(--vs-radius)}p{color:var(--vs-muted)}
