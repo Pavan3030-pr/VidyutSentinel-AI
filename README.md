@@ -25,6 +25,20 @@ These checks establish software behavior on generated data. No utility failure a
 | --- | --- |
 | [![Comparison](docs/screenshots/comparison.png)](docs/screenshots/comparison.png) | [![Crew preview](docs/screenshots/crews.png)](docs/screenshots/crews.png) |
 
+## Product capabilities
+
+- Operations command center with evidence readiness and inspection capacity.
+- Transformer-level explanations and recommended evidence collection actions.
+- Crew scheduling, ranking comparison and reviewable inspection exports.
+- Pilot economics with conservative, base and optimistic scenarios and aggregate executive CSV export.
+- Private offline schema diagnostics, temporal benchmark comparisons, sensitivity analysis and model promotion safeguards.
+
+[Model intelligence](docs/model-intelligence.md) · [90-day utility pilot](docs/utility-pilot.md) · [Production recovery](docs/production-recovery.md)
+
+## Release verification
+
+The public synthetic release passed the [production audit](https://github.com/Pavan3030-pr/VidyutSentinel-AI/actions/runs/50455889427), [browser and integration suite](https://github.com/Pavan3030-pr/VidyutSentinel-AI/actions/runs/50455889404), and [source security checks](https://github.com/Pavan3030-pr/VidyutSentinel-AI/actions/runs/50455889410). A bounded concurrent test of 24 requests with four workers measured 347 ms p95 in an earlier release; this is not a capacity guarantee.
+
 ## First visit
 
 Start on the product homepage. Choose daily crew capacity to open the planner with a one-day shortlist, or open Data review to see unscored units. Review plan verifies the shortlist before CSV or PDF export. The offline Mac report opens the planner directly. Keep its exports private and import transformer IDs as text in spreadsheets.
@@ -55,7 +69,7 @@ Only synthetic fixtures and generic source code belong in this repository. Keep 
 
 ## Status
 
-[Offline Parquet, CSV and Excel validation](docs/private-validation.md) supports private mappings, aggregate note review and paired baseline evaluation. Official compatibility, predictive accuracy and field impact are unverified.
+[Offline Parquet, CSV and Excel validation](docs/private-validation.md) supports private mappings, aggregate note review and paired baseline evaluation. The private organizer-file workflow has been executed locally. Missing dates and unlinked identities limit evidence coverage; independent breakdown prediction accuracy and field impact remain unverified.
 
 ## Inspection workflow
 
@@ -69,6 +83,10 @@ Run the synthetic service from ml-service with `python -m uvicorn app.main:app -
 | /api/v1/inspection-plan?budget=20 | Shortlist, ties at the boundary, above-rating count and unused slots |
 
 The demonstration accepts budgets from 1 to 329. Unscored transformers never consume inspection slots. Invalid budgets return 400, missing IDs return 404 and an unavailable or invalid model response returns 503. Keep organizer files in the offline workflow. No real inputs are accepted by this demo.
+
+## Architecture
+
+See the [system architecture and trust boundaries](docs/architecture.md).
 
 ## Hosting and private validation
 
