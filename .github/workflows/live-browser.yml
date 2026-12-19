@@ -22,9 +22,16 @@ jobs:
       - run: python backend/browser_test.py https://vidyutsentinel.vercel.app/
         env:
           SCREENSHOT_DIR: release-screenshots
+          VIDEO_DIR: release-video
       - uses: actions/upload-artifact@v4
         with:
           name: production-walkthrough-screenshots
           path: release-screenshots/*.png
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: live-browser-recording
+          path: release-video/*.webm
           if-no-files-found: error
           retention-days: 30
