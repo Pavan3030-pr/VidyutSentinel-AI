@@ -240,6 +240,10 @@ function historySummary(){
   qualityButton.id='qualityAudit';
   qualityButton.onclick=qualityAudit;
   $('historyView').after(qualityButton);
+  const modelButton=document.createElement('button');
+  modelButton.textContent='Model intelligence';
+  modelButton.onclick=modelIntelligence;
+  qualityButton.after(modelButton);
   const repeat=scored.filter(a=>a.history_days>1).length;
   const recent=scored.filter(a=>a.last_days!==null&&a.last_days<=90).length;
   $('mode').textContent='Private · Offline';
@@ -262,6 +266,14 @@ function historySummary(){
     <p>The sum is divided by one plus itself. Where a shared ID links loading, its normalized ratio contributes 35% of the base score. Other units use history alone. An Isolation Forest fitted to day counts, recency and weighted activity can add up to 10% of the remaining range.</p>
     <p>These are screening assumptions. Verify event coding, dates and identity before field use. The validation partition is untouched.</p>`);
 }
+function modelIntelligence(){
+  const fmt=n=>Number.isFinite(n)?(100*n).toFixed(1)+'%':'Unavailable';
+  const folds=data.replay||[];
+  const labels={recent:'Recency',weighted:'Engineering',hybrid:'Hybrid AI',frequency:'Frequency'};
+  const benchmark=folds.map(f=>`<h3>${esc(f.start)} to ${esc(f.end)}</h3><p>${f.eligible} eligible · ${f.active} repeat-notification assets</p><div class="compareGrid"><b>Method / budget</b><b>Precision / recall</b><b>NDCG</b>${Object.entries(f.benchmark||{}).flatMap(([name,items])=>items.map(m=>`<span>${esc(labels[name]||name)} · ${m.k}</span><span>${fmt(m.precision)} / ${fmt(m.recall)}</span><strong>${fmt(m.ndcg)}</strong>`)).join('')}</div>`).join('');
+  const stability=(data.stability||[]).map(s=>`<span>Top ${s.k}</span><span>${s.overlap} shared</span><strong>${fmt(s.jaccard)}</strong>`).join('');
+  popup('Model intelligence',`<p>Historical repeat-notification proxy, not verified breakdown prediction. Only earlier history defines each fold.</p><h3>Temporal benchmarks</h3>${benchmark||'<p>No eligible historical folds.</p>'}<h3>Ranking agreement</h3><div class="compareGrid"><b>Budget</b><b>Overlap</b><b>Jaccard</b>${stability}</div><p>Agreement measures selection similarity, not accuracy.</p>`);
+}
 function historyDetail(a){
   $('detail').innerHTML=`<div class="art"><div class="eyebrow">Transformer</div><h2>${esc(a.asset_id)}</h2>
     <strong>${review?'Needs evidence':'Rank '+a.rank+' of '+scored.length}</strong>${illustration}</div>
@@ -269,7 +281,7 @@ function historyDetail(a){
     `<div class="label">Priority score</div><span class="score">${a.hybrid_score.toFixed(1)}</span> / 100
     <div class="key">Base score <b>${a.engineering_score.toFixed(2)}</b></div>
     <div class="key orange">Anomaly adjustment <b>+${a.anomaly_bonus.toFixed(2)}</b></div>
-    <hr><h3>Maintenance evidence</h3><p>${a.history_days} distinct event days. ${a.last_days===null?'No recent record.':'Last event '+a.last_days+' days before cutoff.'}</p>
+    <p>Evidence coverage: ${esc(a.evidence_confidence||"not recorded")}. Not a failure probability.</p><hr><h3>Maintenance evidence</h3><p>${a.history_days} distinct event days. ${a.last_days===null?'No recent record.':'Last event '+a.last_days+' days before cutoff.'}</p>
     ${a.recent_activity?.length?'<h3>Latest activity</h3>'+a.recent_activity.map(d=>`<div class="activity"><span>${esc(d.date)}</span><b>Weight ${d.weight.toFixed(2)}</b></div>`).join('')+'<p>Strongest event per day, before the age adjustment.</p>':''}
     <p>${a.loading_score===null?'No linked peak reading.':'Peak load '+pct(a.loading_score)+' of rating.'}</p>
     <hr><h3>${a.rank<=budget?'In the inspection plan':'Outside the current plan'}</h3><p>Review the latest work order and confirm the current condition before dispatch.</p>`}
