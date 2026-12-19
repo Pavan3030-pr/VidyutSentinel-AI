@@ -8,3 +8,6 @@ Sensitivity scenarios vary the default 90-day half-life to 45 and 180 days, load
 
 ## Acceptance
 Run the private Mac launcher after pulling main. Open Model intelligence, inspect eligible folds and all 20 sensitivity comparisons. Confirm 329 unique candidates, unknown scores remain null, all available metric values lie in [0,1], and no validation records were used for feature fitting. Record aggregate results only. Review the GitHub Inspection and Security workflows for the exact revision. Verified failure evaluation requires separately verified outcomes and the existing --evaluate workflow. Do not claim improvement until observed metrics support it.
+
+## Challenger and promotion policy
+A fixed 75% frequency / 25% hybrid rank blend is an exploratory challenger. All three scheduled windows are reported, including skipped windows with reasons. The observed leader uses mean NDCG@20 over eligible windows. No challenger is promoted on these same windows; independently verified outcomes are required. Identical loading sensitivity without linked loads is inactive evidence, not robustness. The existing hybrid remains an unvalidated screening ranking.
