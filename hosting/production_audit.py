@@ -23,6 +23,10 @@ def audit(base, repeats):
             return json.loads(raw) if parse else raw
     for path in ("/", "/planner.html"):
         assert b"VidyutSentinel" in request(path, parse=False), path
+    assert b'id="commandCenter"' in request("/planner.html", parse=False)
+    assert b'id="readiness"' in request("/planner.html", parse=False)
+    assert b"function actionChecklist" in request("/desk.js", parse=False)
+    assert b"function commandCenter" in request("/desk.js", parse=False)
     prefix = "/api/v1/"
     rows = request(prefix + "transformers")["ranking"]
     assert len(rows) == 329
