@@ -171,13 +171,13 @@ async function api(path){
   return r.json();
 }
 async function reviewPlan(){
-  popup('Inspection plan','<p>Checking selections…</p>');
+  popup('Inspection plan','<p role="status" class="loading-message">Checking selections…</p>');
   const n=budget;
   const expected=scored.slice(0,n);
   const anchor=$('content').firstChild;
   try{
     const selected=offline?expected:(await api('inspection-plan?budget='+n)).selected;
-    if(!anchor.isConnected)return;
+    if(!anchor.isConnected||!$('modal').open)return;
     if(selected.length!==expected.length || selected.some((x,i)=>x.asset_id!==expected[i].asset_id||x.hybrid_score!==expected[i].hybrid_score)) throw Error();
     const shifts=schedule(selected.length,crews,visits);
     const days=shifts.length?shifts[shifts.length-1].day:0;
@@ -209,7 +209,7 @@ async function reviewPlan(){
       $('paper').innerHTML=`<h1>Inspection plan</h1><p>${$('mode').textContent} · ${selected.length} of ${quantity(n,'slot')} · Engineer review required</p><p>${tie?'Tied priority at the cutoff. ':''}Relative scores are not failure probabilities.</p><table><thead><tr><th>Rank</th><th>Transformer</th><th>${data.history_mode?'Event days':'Peak'}</th><th>Priority</th><th>Day / crew / visit</th><th>Checked</th></tr></thead><tbody>${selected.map((a,i)=>`<tr><td>${a.rank}</td><td>${esc(a.asset_id)}</td><td>${data.history_mode?a.history_days:pct(a.loading_score)}</td><td>${a.hybrid_score.toFixed(2)}</td><td>${shifts[i].day} / ${shifts[i].crew} / ${shifts[i].visit}</td><td>□</td></tr>`).join('')}</tbody></table>`;
       $('modal').close();window.print();
     };
-  }catch{if(anchor.isConnected)anchor.nextElementSibling.textContent='Could not verify this plan. Reload the workspace before printing.';}
+  }catch{if(anchor.isConnected&&$('modal').open){anchor.nextElementSibling.remove();$('content').insertAdjacentHTML('beforeend','<div class="recovery" role="alert"><h3>Plan verification unavailable</h3><p>No unverified plan can be exported. Retry the check or return to the queue.</p><button id="retryPlan" class="primary">Retry verification</button> <button id="cancelPlan" class="secondary">Return to queue</button></div>');$('retryPlan').onclick=reviewPlan;$('cancelPlan').onclick=()=>{$('modal').close();switchView(false);};}}
 }
 $('queue').onclick=()=>switchView(false);
 $('missing').onclick=()=>switchView(true);
@@ -226,7 +226,8 @@ $('guide').onclick=()=>popup('How ranking works',`<h3>Relative priority</h3><p>P
 ${data.data_mode==="private"?`<p>Cutoff ${esc(data.cutoff)}. The stress test adjusts peaks by up to 5% across eight scenarios. It measures shortlist stability only.</p>`:'<p>All demo readings and IDs are generated.</p>'}`);
 async function start(){
   try{
-    $('historyView').disabled=$('business').disabled=true;
+    document.querySelectorAll('header nav button,#guide').forEach(b=>b.disabled=true);
+    $('state').setAttribute('aria-busy','true');
     data=offline||await api('transformers');
     rows=data.ranking;
     if(!Array.isArray(rows)||!rows.length||(!offline&&data.data_mode!=='synthetic'))throw Error();
@@ -241,10 +242,12 @@ async function start(){
       crews=c;visits=v;budget=c*v;
       switchView(false,'plan');
     }else render();
-    $('historyView').disabled=$('business').disabled=false;
+    document.querySelectorAll('header nav button,#guide').forEach(b=>b.disabled=false);
+    $('state').setAttribute('aria-busy','false');
     $('state').hidden=true;$('desk').hidden=false;
   }catch{
-    $('state').innerHTML='Rankings unavailable. <button class="secondary" id="retry">Retry</button>';
+    $('state').setAttribute('aria-busy','false');
+    $('state').innerHTML='<div class="recovery"><h2>Rankings unavailable</h2><p>'+ (offline?'This private report could not be opened. Regenerate it using the local validator.':'The ranking service did not return a valid response. Check your connection and try again.')+'</p><button class="primary" id="retry">Retry</button></div>';
     $('retry').onclick=()=>location.reload();
   }
 }
