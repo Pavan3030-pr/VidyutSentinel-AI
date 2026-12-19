@@ -166,6 +166,9 @@ def prepare(paths):
     events=defaultdict(dict)
     excluded=missing=0
     diagnostics=Counter()
+    seen_candidate_ids=set()
+    candidate_missing_date_ids=set()
+    candidate_future_ids=set()
     for r in read(train,[asset,when,category,note]+alternate_dates):
         diagnostics["training_rows"]+=1
         d=optional_day(r[when])
@@ -175,9 +178,11 @@ def prepare(paths):
         if key is None:
             diagnostics["invalid_ids_all_rows"]+=1
         elif key in ids:
+            seen_candidate_ids.add(key)
             diagnostics["candidate_rows_before_date_filter"]+=1
             if d is None:
                 diagnostics["candidate_rows_invalid_date"]+=1
+                candidate_missing_date_ids.add(key)
         if d is None:
             # Alternate timestamps are diagnostic, not proof of notification availability.
             for field in alternate_dates:
@@ -189,6 +194,8 @@ def prepare(paths):
             issues["history_date"]+=1
             continue
         if d>cutoff:
+            if key in ids:
+                candidate_future_ids.add(key)
             excluded+=1
             continue
         if key is None:
@@ -245,6 +252,20 @@ def prepare(paths):
                 elif key in ids:
                     loads[key]=max(loads.get(key,0),p/k)
     ranked,status=score(ids,events,loads,cutoff)
+    for row in ranked:
+        key=row["asset_id"]
+        if row["hybrid_score"] is None:
+            row["reason_codes"]=[
+                code for condition,code in [
+                    (key not in seen_candidate_ids,"NO_MATCHING_HISTORY"),
+                    (key in candidate_missing_date_ids,"MISSING_NOTIFICATION_DATE"),
+                    (key in candidate_future_ids,"POST_CUTOFF_HISTORY"),
+                    (key not in loads,"NO_LINKED_LOADING")
+                ] if condition
+            ]
+    diagnostics["candidates_without_matching_history"]=len(ids-seen_candidate_ids)
+    diagnostics["candidates_missing_date_without_eligible_history"]=len(candidate_missing_date_ids-events.keys())
+    diagnostics["candidates_future_without_eligible_history"]=len(candidate_future_ids-events.keys())
     payload=dict(forecast_window=[a.isoformat(),b.isoformat()] if windows else None,
                 data_mode="private",history_mode=True,input_issues=dict(issues),model_status=status,cutoff=cutoff.isoformat(),
                 replay=replay(events,cutoff,score),
