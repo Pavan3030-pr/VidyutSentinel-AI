@@ -119,7 +119,7 @@ function details(){
     ${Number.isInteger(frequency)?`<p>Selected in ${frequency} of ${data.stability.trials} top-20 load stress tests.</p>`:''}
     <hr><h3>${a.rank<=budget?'In the inspection plan':'Outside the current plan'}</h3>
     <p>${a.rank<=budget?'Review the reading and service history before dispatch.':'Current capacity covers the first '+budget+' scored units.'}</p>` }
-    ${evidenceVisual(a)}${actionChecklist(a)}<button id="return" class="secondary">Back to queue ↑</button></div>`;
+    ${evidenceVisual(a)}${evidenceTimeline(a)}${actionChecklist(a)}<button id="return" class="secondary">Back to queue ↑</button></div>`;
   $('return').onclick=()=>document.querySelector('tr.chosen button')?.focus();
 }
 function popup(title,html){
@@ -296,7 +296,7 @@ function historyDetail(a){
     <p>${a.loading_score===null?'No linked peak reading.':'Peak load '+pct(a.loading_score)+' of rating.'}</p>
     <hr><h3>${a.rank<=budget?'In the inspection plan':'Outside the current plan'}</h3><p>Review the latest work order and confirm the current condition before dispatch.</p>`}
     ${review&&a.reason_codes?.length?'<h3>Evidence gaps</h3>'+a.reason_codes.map(code=>'<p>'+esc(({NO_MATCHING_HISTORY:'No matching maintenance history',MISSING_NOTIFICATION_DATE:'Missing notification date',POST_CUTOFF_HISTORY:'History after forecast cutoff',NO_LINKED_LOADING:'No verified loading link'})[code]||code)+'</p>').join(''):''}
-    ${evidenceVisual(a)}${actionChecklist(a)}<button id="return" class="secondary">Back to queue ↑</button></div>`;
+    ${evidenceVisual(a)}${evidenceTimeline(a)}${actionChecklist(a)}<button id="return" class="secondary">Back to queue ↑</button></div>`;
   $('return').onclick=()=>document.querySelector('tr.chosen button')?.focus();
 }
 
@@ -419,4 +419,13 @@ function evidenceVisual(a){
     html+=bar('Peak load relative to rating',ratio/2,pct(a.loading_score))+'<p>Load scale: 0–200% of rated capacity; values above scale are capped visually.</p>';
   }
   return html+'</section>';
+}
+
+function evidenceTimeline(a){
+ const events=Array.isArray(a.recent_activity)?a.recent_activity.filter(d=>Number.isFinite(d.weight)&&typeof d.date==='string').slice().sort((x,y)=>y.date.localeCompare(x.date)):[];
+ const cutoff=data.cutoff||data.as_of||data.forecast_cutoff;
+ const note=cutoff&&typeof cutoff==='string'?'<p>Report cutoff: '+esc(cutoff)+'</p>':'';
+ if(!events.length)return '<section class="evidence-timeline"><h3>Evidence timeline</h3>'+note+'<p>No dated maintenance events are available in this report. A timeline cannot be inferred from a peak reading.</p></section>';
+ const max=Math.max(1,...events.map(d=>d.weight));
+ return '<section class="evidence-timeline"><h3>Evidence timeline</h3>'+note+'<p>Recorded event-day weights, not failure probabilities.</p><ol>'+events.map(d=>'<li><details><summary><span>'+esc(d.date)+'</span><strong>Weight '+d.weight.toFixed(2)+'</strong></summary><progress aria-label="Relative event weight" max="'+max+'" value="'+Math.max(0,d.weight)+'"></progress><p>Recorded maintenance evidence before the scoring cutoff; verify the source work order.</p></details></li>').join('')+'</ol></section>';
 }
