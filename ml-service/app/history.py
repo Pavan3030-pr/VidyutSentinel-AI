@@ -88,7 +88,7 @@ def score(ids,events,loads,cutoff,half_life=90,load_weight=.35,anomaly_weight=.1
     result=[]
     features=[]
     for key in sorted(ids):
-        days=events.get(key,{})
+        days={d:w for d,w in events.get(key,{}).items() if d<=cutoff}
         load=loads.get(key)
         age=min(((cutoff-d).days for d in days),default=None)
         burden=sum(w*2**(-((cutoff-d).days/half_life)) for d,w in sorted(days.items()))
@@ -102,6 +102,8 @@ def score(ids,events,loads,cutoff,half_life=90,load_weight=.35,anomaly_weight=.1
                  hybrid_score=base,evidence_status="unknown" if base is None else "observed",
                  reason_codes=[],recommended_review="data_collection" if base is None else "engineer_triage")
         row["weighted_activity"]=burden
+        row["frequency_score"]=len(days) if days else None
+        row["feature_contributions"]={"history_pressure":100*pressure if load is None else 100*(1-load_weight)*pressure,"loading_pressure":0. if load is None else 100*load_weight*load/(1+load)} if base is not None else None
         row["activity_30d"]=sum(0<=(cutoff-d).days<=30 for d in days)
         row["activity_90d"]=sum(0<=(cutoff-d).days<=90 for d in days)
         row["mean_event_weight"]=sum(days.values())/len(days) if days else None
