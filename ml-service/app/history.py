@@ -164,15 +164,25 @@ def prepare(paths):
     types,mentions=Counter(),Counter()
     events=defaultdict(dict)
     excluded=missing=0
+    diagnostics=Counter()
     for r in read(train,[asset,when,category,note]):
+        diagnostics["training_rows"]+=1
         d=optional_day(r[when])
+        key=history_key(r)
+        if d is None:
+            diagnostics["missing_dates" if r[when] is None else "unparseable_dates"]+=1
+        if key is None:
+            diagnostics["invalid_ids_all_rows"]+=1
+        elif key in ids:
+            diagnostics["candidate_rows_before_date_filter"]+=1
+            if d is None:
+                diagnostics["candidate_rows_invalid_date"]+=1
         if d is None:
             issues["history_date"]+=1
             continue
         if d>cutoff:
             excluded+=1
             continue
-        key=history_key(r)
         if key is None:
             issues["history_id"]+=1
             continue
@@ -230,6 +240,7 @@ def prepare(paths):
     payload=dict(forecast_window=[a.isoformat(),b.isoformat()] if windows else None,
                 data_mode="private",history_mode=True,input_issues=dict(issues),model_status=status,cutoff=cutoff.isoformat(),
                 replay=replay(events,cutoff,score),
+                coverage_diagnostics=dict(diagnostics, candidates_total=len(ids), candidates_with_history=len(ids.intersection(events)), candidates_with_linked_load=len(loads), candidates_scored=sum(r["hybrid_score"] is not None for r in ranked)),
                 ranking=ranked,excluded_future=excluded,linked_loads=len(loads),
                 fleet_loading_keys=len(fleet),fleet_above=sum(x>1 for x in fleet.values()),
                 evaluation={"status":"unavailable_without_verified_outcomes"},
