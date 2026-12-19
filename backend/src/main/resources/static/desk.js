@@ -180,13 +180,14 @@ async function reviewPlan(){
     <div class="result"><strong>${quantity(days,'workday')} · ${quantity(crews,'crew')}</strong>
     <p>Up to ${quantity(visits,'visit')} per crew daily. Assignments balance visit counts in priority order. Travel and shift constraints require local review.</p>
     <p>Estimated visit cost · ${rupees(selected.length*scenario.cost)} at ${rupees(scenario.cost)} each</p></div>
-    <section id="roster"></section>
+    <section id="roster"></section><section id="inspectionTracker"></section>
     <p>Export a review copy or print it to PDF. This action does not dispatch a crew.</p>
     <button class="primary" id="print" ${selected.length?'':'disabled'}>Print plan / Save PDF</button>
     <button class="secondary" id="csv" ${selected.length?'':'disabled'}>Save CSV</button>
     <button class="textlink" id="see">View selected units →</button>`);
     anchor.nextElementSibling.remove();
     crewSheet(selected,shifts);
+    inspectionTracker(selected,shifts);
     $('see').onclick=()=>{$('modal').close();switchView(false,'plan');};
     $('csv').onclick=()=>{
       const table=[['Source','Rank','Transformer ID',data.history_mode?'Event days':'Peak load (%)','Priority','Day','Crew','Visit','Approval']];
@@ -428,4 +429,31 @@ function evidenceTimeline(a){
  if(!events.length)return '<section class="evidence-timeline"><h3>Evidence timeline</h3>'+note+'<p>No dated maintenance events are available in this report. A timeline cannot be inferred from a peak reading.</p></section>';
  const max=Math.max(1,...events.map(d=>d.weight));
  return '<section class="evidence-timeline"><h3>Evidence timeline</h3>'+note+'<p>Recorded event-day weights, not failure probabilities.</p><ol>'+events.map(d=>'<li><details><summary><span>'+esc(d.date)+'</span><strong>Weight '+d.weight.toFixed(2)+'</strong></summary><progress aria-label="Relative event weight" max="'+max+'" value="'+Math.max(0,d.weight)+'"></progress><p>Recorded maintenance evidence before the scoring cutoff; verify the source work order.</p></details></li>').join('')+'</ol></section>';
+}
+
+const sessionInspectionStates=new Map();
+function inspectionTracker(selected,shifts){
+ const target=$('inspectionTracker');
+ const scope=JSON.stringify([data.data_mode,data.cutoff||null,selected.map(a=>a.asset_id),crews,visits]);
+ if(!sessionInspectionStates.has(scope))sessionInspectionStates.set(scope,new Map());
+ const states=sessionInspectionStates.get(scope);
+ const options=['Proposed','Ready for review','Inspected','Follow-up required'];
+ target.innerHTML='<h3>Inspection lifecycle</h3><p>Local session tracking only. Status changes do not dispatch crews, verify outcomes or persist after reload.</p><label>Filter status <select id="trackingFilter"><option value="">All statuses</option>'+options.map((s,i)=>'<option value="'+i+'">'+s+'</option>').join('')+'</select></label><p id="trackingSummary" role="status"></p><div id="trackingRows"></div><button id="trackingExport" class="secondary">Export status register</button>';
+ function draw(){
+   const filter=$('trackingFilter').value;
+   $('trackingSummary').textContent=options.map((s,i)=>s+': '+selected.filter(a=>(states.get(a.asset_id)||0)===i).length).join(' · ');
+   $('trackingRows').innerHTML=selected.map((a,i)=>{
+     const status=states.get(a.asset_id)||0;
+     if(filter!==''&&Number(filter)!==status)return '';
+     return '<label class="tracking-row"><span>'+esc(a.asset_id)+' · Day '+shifts[i].day+' / Crew '+shifts[i].crew+'</span><select aria-label="Inspection status for '+esc(a.asset_id).replaceAll('"','&quot;')+'" data-track="'+i+'">'+options.map((s,j)=>'<option value="'+j+'" '+(j===status?'selected':'')+'>'+s+'</option>').join('')+'</select></label>';
+   }).join('')||'<p>No visits match this status.</p>';
+   target.querySelectorAll('[data-track]').forEach(el=>el.onchange=()=>{states.set(selected[Number(el.dataset.track)].asset_id,Number(el.value));draw();});
+ }
+ $('trackingFilter').onchange=draw;
+ $('trackingExport').disabled=!selected.length;
+ $('trackingExport').onclick=()=>{
+   const table=[['Scope','Transformer ID','Day','Crew','Visit','Session status'],...selected.map((a,i)=>[$('mode').textContent,a.asset_id,shifts[i].day,shifts[i].crew,shifts[i].visit,options[states.get(a.asset_id)||0]])];
+   const href=URL.createObjectURL(new Blob(['\ufeff'+planCsv(table)],{type:'text/csv;charset=utf-8'}));const link=document.createElement('a');link.href=href;link.download='inspection-status-register.csv';link.click();setTimeout(()=>URL.revokeObjectURL(href),30000);
+ };
+ draw();
 }
