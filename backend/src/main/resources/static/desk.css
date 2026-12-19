@@ -161,3 +161,5 @@ dialog.full-workspace h3{margin-top:28px}
 dialog.full-workspace .compareGrid{padding:12px 0;border-bottom:1px solid #ded9e7}
 dialog.full-workspace button:focus-visible{outline:3px solid #6543ad;outline-offset:3px}
 @media print{body{padding-left:0!important}dialog.full-workspace{display:none!important}}
+
+.ops-shift{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid #ded9e7;border-radius:10px;padding:16px;gap:16px}.ops-shift span,.ops-shift strong{display:block}.ops-shift span{font-size:13px;color:#625b70}.ops-shift strong{font-size:22px;margin-top:6px}.ops-priority{padding:0;list-style:none}.ops-priority li{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #ded9e7;padding:8px 0}.ops-priority button{min-height:44px}.ops-priority span{font-variant-numeric:tabular-nums}@media(max-width:480px){.ops-shift{grid-template-columns:1fr}.ops-priority li{flex-wrap:wrap}}
