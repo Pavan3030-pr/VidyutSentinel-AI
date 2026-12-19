@@ -63,6 +63,7 @@ function switchView(value,filter='all'){
 }
 function reset(){ page=0;current=null;render(); }
 function render(){
+  readiness();
   const q=$('query').value.trim().toLowerCase(), f=$('filter').value;
   const list=(review?unknown:scored).filter(a=>a.asset_id.toLowerCase().includes(q) &&
      (review || f==='all' || (f==='plan' && a.rank<=budget) ||
