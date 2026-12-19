@@ -69,6 +69,13 @@ with sync_playwright() as p:
     capture("02-planner")
     page.click("#commandCenter")
     capture("03-operations")
+    assert "Daily capacity" in page.inner_text("#content")
+    assert page.locator("[data-ops-asset]").count()==5
+    asset=page.locator("[data-ops-asset]").first.inner_text()
+    page.locator("[data-ops-asset]").first.click()
+    assert asset in page.inner_text("#detail")
+    assert "Evidence timeline" in page.inner_text("#detail")
+    page.click("#commandCenter")
     assert "Operations command center" in page.inner_text("#content")
     page.click("#opsReview")
     assert page.inner_text("#title")=="Data review"
