@@ -5,6 +5,7 @@ from math import isfinite
 from decimal import Decimal
 from pathlib import Path
 import json
+import csv
 import re
 
 import pyarrow.parquet as pq
@@ -120,7 +121,24 @@ def score(ids,events,loads,cutoff):
     return rank_scores(result,"hybrid_score"),status
 
 
-def prepare(paths):
+def verified_crosswalk(path, ids):
+    """Explicit utility-confirmed one-to-one mapping; reject ambiguity."""
+    mapping={}
+    used=set()
+    with path.open(encoding="utf-8-sig",newline="") as f:
+        for row in csv.DictReader(f):
+            key=identifier(row["dt_maint_id"])
+            load=identifier(row["dt_loading_key"])
+            if row["link_verified"].strip().lower()!="true" or key not in ids or not load:
+                raise ValueError("Unverified or invalid crosswalk entry")
+            if load in mapping or key in used:
+                raise ValueError("Ambiguous crosswalk")
+            mapping[load]=key
+            used.add(key)
+    return mapping
+
+
+def prepare(paths, crosswalk=None):
     # Only literal training and candidate partitions. No validation inputs.
     group=lambda part:[p for p in paths if p.parent.name==part]
     if len(group("train"))!=1 or len(group("test"))!=1:
@@ -212,6 +230,7 @@ def prepare(paths):
         events[key][d]=max(events[key].get(d,0),weight)
     if not ids.intersection(events):
         raise ValueError("No eligible training events match the prediction IDs. Check the dictionary.")
+    mapping=verified_crosswalk(crosswalk,ids) if crosswalk is not None else {}
     loads={}
     fleet={}
     for path in group("reference"):
@@ -245,6 +264,9 @@ def prepare(paths):
                     issues["fleet_id"]+=1
                 else:
                     fleet[lid]=max(fleet.get(lid,0),p/k)
+                    if lid in mapping:
+                        key=mapping[lid]
+                        loads[key]=max(loads.get(key,0),p/k)
             if linked_key:
                 key=linked_key(r)
                 if key is None:
