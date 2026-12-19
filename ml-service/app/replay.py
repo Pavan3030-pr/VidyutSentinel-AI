@@ -1,5 +1,15 @@
 """Rolling checks for repeat notifications, using training history alone."""
 from datetime import timedelta
+from math import log2
+
+
+def metrics(keys, active, k):
+    selected=keys[:k]
+    hits=sum(key in active for key in selected)
+    dcg=sum(1/log2(i+2) for i,key in enumerate(selected) if key in active)
+    ideal=sum(1/log2(i+2) for i in range(min(k,len(active))))
+    return dict(k=k, selected=len(selected), hits=hits, precision=hits/len(selected) if selected else None, recall=hits/len(active) if active else None, ndcg=dcg/ideal if ideal else None)
+
 
 
 def replay(events, cutoff, scorer):
@@ -21,7 +31,9 @@ def replay(events, cutoff, scorer):
         base = sorted(ranked, key=lambda r: (-r['engineering_score'],r['asset_id']))
         def hits(keys):
             return len(set(keys[:20]) & active)
-        folds.append(dict(start=(split+timedelta(days=1)).isoformat(), end=end.isoformat(),
+        rankings={'recent':recent,'weighted':[r['asset_id'] for r in base],'hybrid':[r['asset_id'] for r in ranked], 'frequency':sorted(past,key=lambda k:(-len(past[k]),k))}
+        benchmark={name:[metrics(keys,active,k) for k in (5,10,20,50)] for name,keys in rankings.items()}
+        folds.append(dict(benchmark=benchmark,start=(split+timedelta(days=1)).isoformat(), end=end.isoformat(),
                           eligible=len(past), active=len(active), model=model,
                           recent=hits(recent), weighted=hits([r['asset_id'] for r in base]),
                           hybrid=hits([r['asset_id'] for r in ranked])))
