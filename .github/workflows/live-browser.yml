@@ -1,11 +1,7 @@
 name: Live browser acceptance
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/live-browser.yml'
-      - 'backend/browser_test.py'
+  # Run after promoting the matching tested commit; pre-release browser checks run in Inspection workflow.
 permissions:
   contents: read
 jobs:
