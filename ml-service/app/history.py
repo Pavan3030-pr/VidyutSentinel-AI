@@ -101,8 +101,12 @@ def score(ids,events,loads,cutoff,half_life=90,load_weight=.35,anomaly_weight=.1
                  engineering_score=base,anomaly_bonus=None if base is None else 0.,
                  hybrid_score=base,evidence_status="unknown" if base is None else "observed",
                  reason_codes=[],recommended_review="data_collection" if base is None else "engineer_triage")
+        row["weighted_activity"]=burden
+        row["activity_30d"]=sum(0<=(cutoff-d).days<=30 for d in days)
+        row["activity_90d"]=sum(0<=(cutoff-d).days<=90 for d in days)
+        row["mean_event_weight"]=sum(days.values())/len(days) if days else None
         if age is not None:
-            features.append((row,[len(days),age,burden]))
+            features.append((row,[len(days),age,burden,row["activity_30d"],row["activity_90d"],row["mean_event_weight"]]))
         row["recent_activity"]=[dict(date=d.isoformat(),weight=round(days[d],3))
                                 for d in sorted(days,reverse=True)[:3]]
         result.append(row)
