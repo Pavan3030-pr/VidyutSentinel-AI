@@ -235,6 +235,11 @@ start();
 
 function historySummary(){
   $('historyView').textContent='History & checks';
+  const qualityButton=document.createElement('button');
+  qualityButton.textContent='Data quality';
+  qualityButton.id='qualityAudit';
+  qualityButton.onclick=qualityAudit;
+  $('historyView').after(qualityButton);
   const repeat=scored.filter(a=>a.history_days>1).length;
   const recent=scored.filter(a=>a.last_days!==null&&a.last_days<=90).length;
   $('mode').textContent='Private · Offline';
@@ -323,4 +328,27 @@ function crewSheet(selected,shifts){
     $('crewList').scrollTop=0;
   };
   $('crewPick').onchange=show;show();
+}
+
+function qualityAudit(){
+  const d=data.coverage_diagnostics||{};
+  const metrics=[
+    ['Candidate cohort',rows.length],['Scored candidates',scored.length],
+    ['Awaiting evidence',unknown.length],['Training records',d.training_rows],
+    ['Missing notification dates',d.missing_dates],['Unparseable notification dates',d.unparseable_dates],
+    ['Invalid maintenance IDs (all rows)',d.invalid_ids_all_rows],
+    ['Alternative start dates before cutoff (candidate rows)',d.malfunct_start_candidate_before_cutoff],
+    ['Alternative end dates before cutoff (candidate rows)',d.malfunct_end_candidate_before_cutoff],
+    ['Excluded future notifications',data.excluded_future],
+    ['Candidates with linked loading',data.linked_loads]
+  ];
+  popup('Data quality audit',`<p>Private evidence snapshot through ${esc(data.cutoff)}. Counts are not failure predictions.</p>
+    <div class="result"><strong>${pct(scored.length/rows.length)} evidence coverage</strong>
+    <p>${scored.length} scored / ${rows.length} candidates</p>
+    <progress aria-label="Scoring evidence coverage" value="${scored.length}" max="${rows.length}"></progress></div>
+    <div class="key"><b>Audit measure</b><b>Count</b></div>
+    ${metrics.map(([label,n])=>`<div class="key">${esc(label)}<b>${Number.isInteger(n)?n:'Not recorded'}</b></div>`).join('')}
+    <h3>Required remediation</h3><p>Verify the maintenance-to-loading crosswalk with the utility. Confirm when alternative timestamps became available before using them in a forecast. Missing evidence is never zero risk.</p>
+    <button class="secondary" id="qualityReview">Open data review</button>`);
+  $('qualityReview').onclick=()=>{$('modal').close();switchView(true);};
 }
