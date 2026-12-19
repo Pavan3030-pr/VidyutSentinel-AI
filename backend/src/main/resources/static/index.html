@@ -17,7 +17,7 @@
 <div class="intro">
 <div class="kicker">Distribution maintenance</div>
 <h1>Which transformer<br>should you<br><em>inspect first?</em></h1>
-<p>Turn peak load readings into a ranked inspection list. See why a unit needs attention and plan visits around the crews you have.</p>
+<p>Prioritize distribution transformer inspections with transparent evidence, actionable crew plans and explicit data-quality safeguards. Built for utility maintenance teams.</p>
 <div class="actions"><a class="primary" href="planner.html">Explore the demo <span>→</span></a><a class="under" href="#capacity">Plan a shift ↓</a></div>
 </div>
 <figure>
@@ -25,7 +25,7 @@
 <figcaption><span>Distribution transformer</span><span>Fig. 01</span></figcaption>
 </figure>
 </section>
-<section id="workflow"><div class="shell">
+<section class="shell proof-strip" aria-label="Demonstration capabilities"><div><strong>329</strong><span>Synthetic candidates</span></div><div><strong>300</strong><span>Scored with evidence</span></div><div><strong>29</strong><span>Held for data review</span></div><div><strong>Offline</strong><span>Private utility workflow</span></div></section><section id="workflow"><div class="shell">
 <div class="kicker">How it works</div><h2>From a fleet of 329 to one shift.</h2>
 <p class="sub">Follow a sample fleet through the planner. All demo readings are synthetic.</p>
 <div class="steps">
@@ -40,7 +40,7 @@
 <label for="visits">Visits per crew <output id="nv" for="visits">5</output></label><input id="visits" name="visits" type="range" min="1" max="10" value="5">
 <div class="row total"><strong aria-live="polite" id="total">20 visits</strong><a id="build" class="primary" href="planner.html?crews=4&amp;visits=5">Build plan <span>→</span></a></div>
 </div></section>
-<section id="evidence"><div class="shell split"><div><div class="kicker">Data &amp; scoring</div><h2>What the score means.</h2></div><div>
+<section class="shell product-roles"><div class="kicker">One operational workflow</div><h2>From evidence to an approved field plan.</h2><div class="steps"><article><h3>Maintenance engineer</h3><p>Review individual evidence and ranking changes before choosing inspections.</p><a href="planner.html">Open priority queue →</a></article><article><h3>Data steward</h3><p>Resolve missing readings instead of assigning unsupported low-risk scores.</p><a href="planner.html?view=missing">Open data review →</a></article><article><h3>Operations manager</h3><p>Set crew capacity and review proposed visits before dispatch.</p><a href="#capacity">Plan resources →</a></article></div></section><section id="evidence"><div class="shell split"><div><div class="kicker">Data &amp; scoring</div><h2>What the score means.</h2></div><div>
 <details open><summary>Does a high score predict failure?</summary><p>It means the unit deserves earlier review. The demo combines relative loading with an Isolation Forest anomaly adjustment. A score of 70 does not mean a 70% chance of failure.</p></details>
 <details><summary>Where does the data come from?</summary><p>The public demo uses a generated fleet. Private maintenance records stay in a separate offline workflow. Only verified shared identifiers can link readings to individual maintenance histories.</p></details>
 <details><summary>Can I dispatch crews directly?</summary><p>The planner prepares a proposed schedule. Download the CSV or print a review copy. An engineer checks conditions, qualifications and travel before dispatch.</p></details>
