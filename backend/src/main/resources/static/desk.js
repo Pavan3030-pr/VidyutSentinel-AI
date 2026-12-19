@@ -63,6 +63,7 @@ function switchView(value,filter='all'){
   $('queue').setAttribute('aria-pressed',!review);
   $('missing').setAttribute('aria-pressed',review);
   $('title').textContent=review?'Data review':'Inspection planner';
+  syncNavigation();
   $('listTitle').textContent=review?(data.history_mode?'Missing evidence':'Missing readings'):'Priority queue';
   reset();
 }
@@ -129,7 +130,8 @@ function details(){
   if(review)bindResolution(a);
 }
 function popup(title,html){
-  const workspace=['Operations command center','Compare rankings','Inspection plan','Model intelligence','Data quality','Pilot economics'].includes(title);
+  const workspace=['Operations command center','Compare rankings','Inspection plan','Model intelligence','Data quality audit','Pilot economics','Maintenance history'].includes(title);
+  syncNavigation(title);
   $('modal').classList.toggle('workspace-dialog',workspace);
   $('modal').classList.toggle('full-workspace',workspace);
   $('modal').querySelector('.close').setAttribute('aria-label',workspace?'Return to inspection workspace':'Close dialog');
@@ -248,6 +250,7 @@ async function start(){
 }
 const gapLabels={NO_MATCHING_HISTORY:'No matching history',MISSING_NOTIFICATION_DATE:'Missing notification date',POST_CUTOFF_HISTORY:'Post-cutoff history',NO_LINKED_LOADING:'No verified loading link',MISSING_READING:'Missing reading'};
 const reviewStates=new Map();
+$('modal').addEventListener('close',()=>syncNavigation());
 start();
 
 function historySummary(){
@@ -258,6 +261,7 @@ function historySummary(){
   qualityButton.onclick=qualityAudit;
   $('historyView').after(qualityButton);
   const modelButton=document.createElement('button');
+  modelButton.id='modelNavigation';
   modelButton.textContent='Model intelligence';
   modelButton.onclick=modelIntelligence;
   qualityButton.after(modelButton);
@@ -498,4 +502,14 @@ function benchmarkExplorer(folds,labels){
   $('sensitivityBars').innerHTML=(data.sensitivity||[]).map(s=>[s.label,s.comparisons.find(m=>m.k===k)?.jaccard]).filter(x=>Number.isFinite(x[1])).map(x=>bar(...x)).join('')||'<p>No sensitivity measurements for this budget.</p>';
  }
  ['benchWindow','benchBudget','benchMetric'].forEach(id=>$(id).onchange=draw);draw();
+}
+
+function syncNavigation(title){
+ const ids={'Operations command center':'commandCenter','Pilot economics':'business','Maintenance history':'historyView','Data quality audit':'qualityAudit','Model intelligence':'modelNavigation'};
+ const active=ids[title]||(review?'missing':'queue');
+ document.querySelectorAll('header nav button').forEach(b=>{
+  const chosen=b.id===active;
+  b.classList.toggle('nav-active',chosen);
+  b.setAttribute('aria-pressed',String(chosen));
+ });
 }
