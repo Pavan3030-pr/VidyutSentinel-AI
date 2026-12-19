@@ -292,7 +292,8 @@ function modelIntelligence(){
   const sensitivity=(data.sensitivity||[]).flatMap(s=>s.comparisons.map(m=>`<span>${esc(s.label)} · ${m.k}</span><span>${m.overlap} shared</span><strong>${fmt(m.jaccard)}</strong>`)).join('');
   const policy=data.model_selection;
   const gate=policy?`<h3>Model promotion gate</h3><p>Exploratory leader: ${esc(labels[policy.exploratory_leader]||'Unavailable')}. ${policy.eligible_windows} eligible windows · ${policy.positive_proxy_events} positive proxy observations. Current ranking: ${esc(labels[policy.production]||policy.production)}. ${esc(policy.reason)}</p>`:'';
-  popup('Model intelligence',`<p>Historical repeat-notification proxy, not verified breakdown prediction. Only earlier history defines each fold.</p>${gate}<h3>Temporal benchmarks</h3>${benchmark||'<p>No eligible historical folds.</p>'}<h3>Ranking agreement</h3><div class="compareGrid"><b>Budget</b><b>Overlap</b><b>Jaccard</b>${stability}</div><h3>Scoring sensitivity</h3>${data.linked_loads?'<p>Loading sensitivity applies only to linked candidates.</p>':'<p>Loading weight scenarios are inactive: no verified loading links. Identical selections do not establish robustness.</p>'}<div class="compareGrid"><b>Scenario / budget</b><b>Overlap</b><b>Jaccard</b>${sensitivity}</div><p>Agreement measures selection similarity, not accuracy. Scenarios are engineering assumptions.</p>`);
+  popup('Model intelligence',`<p>Historical repeat-notification proxy, not verified breakdown prediction. Only earlier history defines each fold.</p>${gate}<h3>Interactive benchmark explorer</h3><section id="benchmarkExplorer"></section><h3>Temporal benchmarks</h3>${benchmark||'<p>No eligible historical folds.</p>'}<h3>Ranking agreement</h3><div class="compareGrid"><b>Budget</b><b>Overlap</b><b>Jaccard</b>${stability}</div><h3>Scoring sensitivity</h3>${data.linked_loads?'<p>Loading sensitivity applies only to linked candidates.</p>':'<p>Loading weight scenarios are inactive: no verified loading links. Identical selections do not establish robustness.</p>'}<div class="compareGrid"><b>Scenario / budget</b><b>Overlap</b><b>Jaccard</b>${sensitivity}</div><p>Agreement measures selection similarity, not accuracy. Scenarios are engineering assumptions.</p>`);
+  benchmarkExplorer(folds,labels);
 }
 function historyDetail(a){
   $('detail').innerHTML=`<div class="art"><div class="eyebrow">Transformer</div><h2>${esc(a.asset_id)}</h2>
@@ -482,4 +483,19 @@ function bindResolution(a){
  const control=$('resolutionStatus');if(!control)return;
  control.value=String(reviewStates.get(a.asset_id)||0);
  control.onchange=()=>{reviewStates.set(a.asset_id,Number(control.value));if($('resolutionFilter').value)reset();};
+}
+
+function benchmarkExplorer(folds,labels){
+ const target=$('benchmarkExplorer');if(!target)return;
+ const eligible=folds.filter(f=>Object.keys(f.benchmark||{}).length);
+ if(!eligible.length){target.textContent='No eligible benchmark window available.';return;}
+ target.innerHTML='<div class="fields"><label>Historical window <select id="benchWindow">'+eligible.map((f,i)=>'<option value="'+i+'">'+esc(f.start)+' to '+esc(f.end)+'</option>').join('')+'</select></label><label>Inspection budget <select id="benchBudget">'+[5,10,20,50].map(k=>'<option '+(k===20?'selected':'')+'>'+k+'</option>').join('')+'</select></label><label>Metric <select id="benchMetric"><option value="ndcg">NDCG</option><option value="precision">Precision</option><option value="recall">Recall</option></select></label></div><div id="benchBars" aria-live="polite"></div><h3>Sensitivity explorer</h3><div id="sensitivityBars"></div>';
+ const bar=(name,n)=>'<div class="model-bar"><span>'+esc(name)+'</span><progress aria-label="'+esc(name).replaceAll('"','&quot;')+'" max="1" value="'+Math.max(0,Math.min(1,n))+'"></progress><strong>'+(100*n).toFixed(1)+'%</strong></div>';
+ function draw(){
+  const fold=eligible[Number($('benchWindow').value)], k=Number($('benchBudget').value), metric=$('benchMetric').value;
+  const values=Object.entries(fold.benchmark).map(([name,items])=>[labels[name]||name,items.find(m=>m.k===k)?.[metric]]).filter(x=>Number.isFinite(x[1])).sort((a,b)=>b[1]-a[1]);
+  $('benchBars').innerHTML=values.map(x=>bar(...x)).join('')||'<p>No measurements for this selection.</p>';
+  $('sensitivityBars').innerHTML=(data.sensitivity||[]).map(s=>[s.label,s.comparisons.find(m=>m.k===k)?.jaccard]).filter(x=>Number.isFinite(x[1])).map(x=>bar(...x)).join('')||'<p>No sensitivity measurements for this budget.</p>';
+ }
+ ['benchWindow','benchBudget','benchMetric'].forEach(id=>$(id).onchange=draw);draw();
 }
