@@ -56,6 +56,10 @@ function switchView(value,filter='all'){
   $('query').value='';
   $('filter').value=filter;
   $('filter').hidden=review;
+  $('gapFilter').hidden=!review;
+  $('gapFilter').value='';
+  $('resolutionFilter').hidden=!review;
+  $('resolutionFilter').value='';
   $('queue').setAttribute('aria-pressed',!review);
   $('missing').setAttribute('aria-pressed',review);
   $('title').textContent=review?'Data review':'Inspection planner';
@@ -67,6 +71,7 @@ function render(){
   readiness();
   const q=$('query').value.trim().toLowerCase(), f=$('filter').value;
   const list=(review?unknown:scored).filter(a=>a.asset_id.toLowerCase().includes(q) &&
+     (!review || ((!$('gapFilter').value || gapCodes(a).includes($('gapFilter').value)) && (!$('resolutionFilter').value || String(reviewStates.get(a.asset_id)||0)===$('resolutionFilter').value))) &&
      (review || f==='all' || (f==='plan' && a.rank<=budget) ||
        (f==='over' && (data.history_mode?a.history_days>1:a.loading_score>1)) || (f==='under' && (data.history_mode?a.last_days!==null&&a.last_days<=90:a.loading_score<=1))));
   const start=page*size, visible=list.slice(start,start+size);
@@ -119,8 +124,9 @@ function details(){
     ${Number.isInteger(frequency)?`<p>Selected in ${frequency} of ${data.stability.trials} top-20 load stress tests.</p>`:''}
     <hr><h3>${a.rank<=budget?'In the inspection plan':'Outside the current plan'}</h3>
     <p>${a.rank<=budget?'Review the reading and service history before dispatch.':'Current capacity covers the first '+budget+' scored units.'}</p>` }
-    ${evidenceVisual(a)}${evidenceTimeline(a)}${actionChecklist(a)}<button id="return" class="secondary">Back to queue ↑</button></div>`;
+    ${evidenceVisual(a)}${evidenceTimeline(a)}${actionChecklist(a)}${review?resolutionControls(a):''}<button id="return" class="secondary">Back to queue ↑</button></div>`;
   $('return').onclick=()=>document.querySelector('tr.chosen button')?.focus();
+  if(review)bindResolution(a);
 }
 function popup(title,html){
   const workspace=['Operations command center','Compare rankings','Inspection plan','Model intelligence','Data quality','Pilot economics'].includes(title);
@@ -225,6 +231,7 @@ async function start(){
     scored=rows.filter(a=>a.hybrid_score!==null);
     unknown=rows.filter(a=>a.hybrid_score===null);
     overview();
+    initGapFilters();
     const params=new URLSearchParams(location.search);
     const c=Number(params.get('crews')), v=Number(params.get('visits'));
     if(!offline && params.get('view')==='missing') switchView(true);
@@ -239,6 +246,8 @@ async function start(){
     $('retry').onclick=()=>location.reload();
   }
 }
+const gapLabels={NO_MATCHING_HISTORY:'No matching history',MISSING_NOTIFICATION_DATE:'Missing notification date',POST_CUTOFF_HISTORY:'Post-cutoff history',NO_LINKED_LOADING:'No verified loading link',MISSING_READING:'Missing reading'};
+const reviewStates=new Map();
 start();
 
 function historySummary(){
@@ -297,8 +306,9 @@ function historyDetail(a){
     <p>${a.loading_score===null?'No linked peak reading.':'Peak load '+pct(a.loading_score)+' of rating.'}</p>
     <hr><h3>${a.rank<=budget?'In the inspection plan':'Outside the current plan'}</h3><p>Review the latest work order and confirm the current condition before dispatch.</p>`}
     ${review&&a.reason_codes?.length?'<h3>Evidence gaps</h3>'+a.reason_codes.map(code=>'<p>'+esc(({NO_MATCHING_HISTORY:'No matching maintenance history',MISSING_NOTIFICATION_DATE:'Missing notification date',POST_CUTOFF_HISTORY:'History after forecast cutoff',NO_LINKED_LOADING:'No verified loading link'})[code]||code)+'</p>').join(''):''}
-    ${evidenceVisual(a)}${evidenceTimeline(a)}${actionChecklist(a)}<button id="return" class="secondary">Back to queue ↑</button></div>`;
+    ${evidenceVisual(a)}${evidenceTimeline(a)}${actionChecklist(a)}${review?resolutionControls(a):''}<button id="return" class="secondary">Back to queue ↑</button></div>`;
   $('return').onclick=()=>document.querySelector('tr.chosen button')?.focus();
+  if(review)bindResolution(a);
 }
 
 function evaluationPanel(){
@@ -456,4 +466,20 @@ function inspectionTracker(selected,shifts){
    const href=URL.createObjectURL(new Blob(['\ufeff'+planCsv(table)],{type:'text/csv;charset=utf-8'}));const link=document.createElement('a');link.href=href;link.download='inspection-status-register.csv';link.click();setTimeout(()=>URL.revokeObjectURL(href),30000);
  };
  draw();
+}
+
+function gapCodes(a){return data.history_mode&&a.reason_codes?.length?a.reason_codes:['MISSING_READING'];}
+function initGapFilters(){
+ const select=$('gapFilter');
+ const codes=[...new Set(unknown.flatMap(gapCodes))];
+ select.replaceChildren(new Option('All evidence gaps',''),...codes.map(code=>new Option((gapLabels[code]||code)+' ('+unknown.filter(a=>gapCodes(a).includes(code)).length+')',code)));
+ select.onchange=reset;$('resolutionFilter').onchange=reset;
+}
+function resolutionControls(a){
+ return '<section class="resolution-controls"><h3>Evidence follow-up</h3><label>Review status <select id="resolutionStatus"><option value="0">Not started</option><option value="1">Evidence requested</option><option value="2">Evidence received · verify</option></select></label><p>Session-only workflow. Status does not change ranking or certify evidence. Update the authoritative dataset and regenerate the report after verification.</p></section>';
+}
+function bindResolution(a){
+ const control=$('resolutionStatus');if(!control)return;
+ control.value=String(reviewStates.get(a.asset_id)||0);
+ control.onchange=()=>{reviewStates.set(a.asset_id,Number(control.value));if($('resolutionFilter').value)reset();};
 }
