@@ -51,6 +51,7 @@ function overview(){
 }
 
 function switchView(value,filter='all'){
+  if($('modal').open)$('modal').close();
   review=value;
   $('query').value='';
   $('filter').value=filter;
@@ -122,9 +123,12 @@ function details(){
   $('return').onclick=()=>document.querySelector('tr.chosen button')?.focus();
 }
 function popup(title,html){
-  $('modal').classList.toggle('workspace-dialog', ['Operations command center','Compare rankings','Inspection plan','Model intelligence','Data quality','Pilot economics'].includes(title));
+  const workspace=['Operations command center','Compare rankings','Inspection plan','Model intelligence','Data quality','Pilot economics'].includes(title);
+  $('modal').classList.toggle('workspace-dialog',workspace);
+  $('modal').classList.toggle('full-workspace',workspace);
+  $('modal').querySelector('.close').setAttribute('aria-label',workspace?'Return to inspection workspace':'Close dialog');
   $('content').innerHTML='<h2 id="dialogTitle">'+title+'</h2>'+html;
-  $('modal').showModal();
+  if(!$('modal').open)$('modal').showModal();
 }
 function chooseBudget(){
   popup('Inspection capacity',`<p>Each slot covers one transformer. Units without scoring evidence stay in data review.</p>
