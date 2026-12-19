@@ -151,3 +151,13 @@ dialog.workspace-dialog{width:min(920px,96%);max-height:92dvh;padding:32px}
 .ops-distribution .spread{font-size:13px;color:var(--dim)}
 @media(min-width:1100px){.workspace .list{position:sticky;top:14px}}
 @media(max-width:600px){dialog.workspace-dialog{padding:18px}.workspace-dialog .compareGrid{gap:6px}.workspace-dialog .ops-actions{grid-template-columns:1fr}}
+
+/* Analytical workspace shell: preserve native dialog focus and Escape behavior. */
+dialog.full-workspace{box-sizing:border-box;inset:0;margin:0 0 0 auto;width:min(1120px,100%);height:100dvh;max-height:100dvh;max-width:100%;border-radius:0;overflow:auto;padding:clamp(20px,4vw,48px);overscroll-behavior:contain}
+dialog.full-workspace #content{max-width:980px;margin:0 auto}
+dialog.full-workspace .close{position:sticky;top:0;z-index:2;min-width:44px;min-height:44px}
+dialog.full-workspace h2{font-size:clamp(24px,3vw,34px);letter-spacing:-.035em}
+dialog.full-workspace h3{margin-top:28px}
+dialog.full-workspace .compareGrid{padding:12px 0;border-bottom:1px solid #ded9e7}
+dialog.full-workspace button:focus-visible{outline:3px solid #6543ad;outline-offset:3px}
+@media print{body{padding-left:0!important}dialog.full-workspace{display:none!important}}
