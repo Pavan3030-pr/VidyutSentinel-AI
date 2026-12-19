@@ -22,7 +22,7 @@
 <section class="panel list">
 <div class="line bar"><h2 id="listTitle">Priority queue</h2><div class="line filters">
 <label class="search"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="8" cy="8" r="5.7"/><path d="M12 12l6 6"/></svg><input id="query" type="search" aria-label="Search transformer ID" placeholder="Search ID"></label>
-<select id="filter" aria-label="Filter transformers"><option value="all">All scored</option><option value="over">Above rating</option><option value="under">Within rating</option><option value="plan">In plan</option></select></div></div>
+<select id="filter" aria-label="Filter transformers"><option value="all">All scored</option><option value="over">Above rating</option><option value="under">Within rating</option><option value="plan">In plan</option></select><select id="gapFilter" aria-label="Evidence gap" hidden></select><select id="resolutionFilter" aria-label="Evidence follow-up status" hidden><option value="">All follow-up statuses</option><option value="0">Not started</option><option value="1">Evidence requested</option><option value="2">Evidence received</option></select></div></div>
 <div class="queue-scroll" role="region" aria-label="Transformer priority table" tabindex="0"><table><thead><tr><th>Rank</th><th>Transformer</th><th>Peak load</th><th>Priority</th><th>Plan</th></tr></thead><tbody id="items"></tbody></table></div>
 <div class="line page"><span id="count" role="status"></span><div class="line"><button aria-label="Previous page" id="prev">←</button><button aria-label="Next page" id="next">→</button></div></div>
 </section>
