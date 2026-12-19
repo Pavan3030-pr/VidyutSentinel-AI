@@ -136,7 +136,10 @@ function popup(title,html){
   $('modal').classList.toggle('full-workspace',workspace);
   $('modal').querySelector('.close').setAttribute('aria-label',workspace?'Return to inspection workspace':'Close dialog');
   $('content').innerHTML='<h2 id="dialogTitle">'+title+'</h2>'+html;
-  if(!$('modal').open)$('modal').showModal();
+  const dialog=$('modal');
+  if(dialog.open && dialog.matches(':modal')===workspace)dialog.close();
+  document.body.classList.toggle('module-open',workspace);
+  if(!dialog.open){if(workspace)dialog.show();else dialog.showModal();}
   $('dialogTitle').tabIndex=-1;
   $('dialogTitle').focus({preventScroll:true});
 }
@@ -255,7 +258,7 @@ async function start(){
 }
 const gapLabels={NO_MATCHING_HISTORY:'No matching history',MISSING_NOTIFICATION_DATE:'Missing notification date',POST_CUTOFF_HISTORY:'Post-cutoff history',NO_LINKED_LOADING:'No verified loading link',MISSING_READING:'Missing reading'};
 const reviewStates=new Map();
-$('modal').addEventListener('close',()=>syncNavigation());
+$('modal').addEventListener('close',()=>{if(!$('modal').open){document.body.classList.remove('module-open');syncNavigation();}});
 start();
 
 function historySummary(){
