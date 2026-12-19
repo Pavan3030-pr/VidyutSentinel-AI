@@ -58,7 +58,10 @@ async def main():
                 await page.locator("#visits").fill("2")
                 await click("#apply")
                 await page.wait_for_selector("tr.chosen")
-                assert await page.locator("tr.chosen").count()==5
+                assert await page.locator("tr[data-index]").count()==5
+                await click("#review")
+                await page.wait_for_selector("#csv")
+                assert "5 selected" in await page.locator("#content").inner_text()
             elif name=="schedule":
                 await page.wait_for_selector("#csv")
                 await page.locator("#csv").hover()
