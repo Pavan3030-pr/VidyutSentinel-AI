@@ -213,16 +213,20 @@ def prepare(paths, crosswalk=None):
                     diagnostics[field+"_available"]+=1
                     if alt<=cutoff and key in ids:
                         diagnostics[field+"_candidate_before_cutoff"]+=1
+            diagnostics["history_disposition_missing_or_invalid_date"]+=1
             issues["history_date"]+=1
             continue
         if d>cutoff:
             if key in ids:
                 candidate_future_ids.add(key)
+            diagnostics["history_disposition_future"]+=1
             excluded+=1
             continue
         if key is None:
+            diagnostics["history_disposition_invalid_id"]+=1
             issues["history_id"]+=1
             continue
+        diagnostics["history_disposition_accepted_candidate" if key in ids else "history_disposition_accepted_non_candidate"]+=1
         label=kind(r[category])
         text=str(r[note] or "").strip()
         missing+=int(not text)
@@ -249,19 +253,24 @@ def prepare(paths, crosswalk=None):
         fleet_key=key_reader(path,load_id) if load_id else None
         linked_key=key_reader(path,asset) if asset in names else None
         for r in read(path,fields):
+            diagnostics["loading_rows"]+=1
             reading_day=optional_day(r[observed])
             if reading_day is None:
+                diagnostics["loading_disposition_invalid_date"]+=1
                 issues["reading_date"]+=1
                 continue
             if reading_day>cutoff:
+                diagnostics["loading_disposition_future"]+=1
                 continue
             try:
                 p,k=float(r[peak]),float(r[rating])
                 if not isfinite(p) or not isfinite(k) or p<0 or k<=0 or not isfinite(p/k):
                     raise ValueError()
             except (TypeError,ValueError,OverflowError):
+                diagnostics["loading_disposition_invalid_value"]+=1
                 issues["reading_value"]+=1
                 continue
+            diagnostics["loading_disposition_valid_measurement"]+=1
             if fleet_key:
                 lid=fleet_key(r)
                 if lid is None:
@@ -277,7 +286,16 @@ def prepare(paths, crosswalk=None):
                     issues["reading_id"]+=1
                 elif key in ids:
                     loads[key]=max(loads.get(key,0),p/k)
+    for prefix,total in [("history_disposition_", "training_rows"),("loading_disposition_", "loading_rows")]:
+        accounted=sum(v for k,v in diagnostics.items() if k.startswith(prefix))
+        if accounted!=diagnostics[total]:
+            raise ValueError("Input row reconciliation failed: "+prefix)
+        diagnostics[prefix+"reconciled"]=accounted
+    diagnostics["crosswalk_entries"]=len(mapping)
+    diagnostics["crosswalk_entries_without_eligible_reading"]=len(set(mapping.values())-loads.keys())
     ranked,status=score(ids,events,loads,cutoff)
+    if len(ranked)!=len(ids) or {r["asset_id"] for r in ranked}!=ids:
+        raise ValueError("Candidate reconciliation failed")
     for row in ranked:
         key=row["asset_id"]
         if row["hybrid_score"] is None:
