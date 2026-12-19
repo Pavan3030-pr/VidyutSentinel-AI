@@ -48,3 +48,30 @@ ${repeat(4,i=>bushing(160+i*48,174+i*22,.62))}
 <g stroke="#7349b4" fill="none" stroke-width="1.2"><path d="M200 114H125L87 76H23M204 316H70L25 271M456 156H529L563 122"/></g>
 ${[[200,114],[204,316],[456,156]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="9" fill="#ec7840" opacity=".28"/><circle cx="${x}" cy="${y}" r="5" fill="#de6229" stroke="white" stroke-width="2"/>`).join('')}
 <g fill="#574b70" font-size="13" font-family="monospace"><text x="22" y="65">Bushings</text><text x="9" y="242">Cooling<tspan x="9" dy="15">fins</tspan></text><text x="570" y="112" text-anchor="end">Conservator</text></g>`;
+
+async function fleetPreview(){
+ const target=byId('preview-content'), link=byId('preview-link'), tabs=[...document.querySelectorAll('[data-preview]')];
+ if(!target)return;
+ let fleet;
+ function render(view){
+   tabs.forEach(t=>t.setAttribute('aria-pressed',String(t.dataset.preview===view)));
+   link.href=view==='review'?'planner.html?view=missing':'planner.html';
+   if(!fleet)return;
+   const candidates=fleet.filter(a=>view==='review'?a.hybrid_score==null:Number.isFinite(a.hybrid_score));
+   target.replaceChildren();
+   const count=document.createElement('p');count.className='preview-count';count.textContent=candidates.length+' '+(view==='review'?'awaiting evidence':'scored candidates');target.append(count);
+   const list=document.createElement('ol');list.className='preview-list';
+   for(const a of candidates.slice(0,4)){const li=document.createElement('li'),name=document.createElement('strong'),value=document.createElement('span');name.textContent=a.asset_id;value.textContent=view==='review'?'Evidence required':a.hybrid_score.toFixed(1)+' priority points';li.append(name,value);list.append(li);}
+   target.append(list);
+ }
+ tabs.forEach(t=>t.onclick=()=>render(t.dataset.preview));
+ try{
+   const response=await fetch('/api/v1/transformers',{signal:AbortSignal.timeout(8000)});
+   if(!response.ok)throw Error('Unavailable');
+   const payload=await response.json();
+   fleet=Array.isArray(payload)?payload:payload.transformers||payload.candidates||payload.rows;
+   if(!Array.isArray(fleet))throw Error('Unexpected response');
+   render(tabs.find(t=>t.getAttribute('aria-pressed')==='true').dataset.preview);
+ }catch{target.textContent='Live preview unavailable. Open the planner to retry.';}
+}
+fleetPreview();
