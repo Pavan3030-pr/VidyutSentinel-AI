@@ -273,6 +273,7 @@ function historyDetail(a){
     ${a.recent_activity?.length?'<h3>Latest activity</h3>'+a.recent_activity.map(d=>`<div class="activity"><span>${esc(d.date)}</span><b>Weight ${d.weight.toFixed(2)}</b></div>`).join('')+'<p>Strongest event per day, before the age adjustment.</p>':''}
     <p>${a.loading_score===null?'No linked peak reading.':'Peak load '+pct(a.loading_score)+' of rating.'}</p>
     <hr><h3>${a.rank<=budget?'In the inspection plan':'Outside the current plan'}</h3><p>Review the latest work order and confirm the current condition before dispatch.</p>`}
+    ${review&&a.reason_codes?.length?'<h3>Evidence gaps</h3>'+a.reason_codes.map(code=>'<p>'+esc(({NO_MATCHING_HISTORY:'No matching maintenance history',MISSING_NOTIFICATION_DATE:'Missing notification date',POST_CUTOFF_HISTORY:'History after forecast cutoff',NO_LINKED_LOADING:'No verified loading link'})[code]||code)+'</p>').join(''):''}
     <button id="return" class="secondary">Back to queue ↑</button></div>`;
   $('return').onclick=()=>document.querySelector('tr.chosen button')?.focus();
 }
