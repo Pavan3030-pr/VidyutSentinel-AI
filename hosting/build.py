@@ -19,7 +19,8 @@ def package(dest):
     (dest/"vercel.json").write_text(json.dumps({"headers":[{"source":"/(.*)","headers":[
         {"key":"X-Content-Type-Options","value":"nosniff"},
         {"key":"Referrer-Policy","value":"no-referrer"},
-        {"key":"Content-Security-Policy","value":"default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}]}]}))
+        {"key":"Content-Security-Policy","value":"default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}]}, {"source":"/(home.css|home.js|desk.css|desk.js|scenario.js)","headers":[
+        {"key":"Cache-Control","value":"public, max-age=300, must-revalidate"}]}]}))
 
 if __name__=="__main__":
     package(Path(sys.argv[1]))
