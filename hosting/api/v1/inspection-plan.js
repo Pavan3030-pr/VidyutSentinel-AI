@@ -1,5 +1,6 @@
 const snapshot=require('../../snapshot.json');
 module.exports=(req,res)=>{
+  if(req.method && req.method!=='GET'){res.setHeader('Allow','GET');return res.status(405).json({error:'Method not allowed'});}
   const raw=req.query.budget??'20';
   if(typeof raw!=='string'||!/^\d+$/.test(raw)||Number(raw)<1||Number(raw)>snapshot.candidate_count)
     return res.status(400).json({error:'Invalid inspection budget'});
