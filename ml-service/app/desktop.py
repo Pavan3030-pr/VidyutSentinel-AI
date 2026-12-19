@@ -80,7 +80,10 @@ def run_folder(folder, pick, terminal=False):
     folder = outside_repository(folder)
     paths = [p for p in folder.rglob("*.parquet") if not p.is_symlink() and p.resolve().is_relative_to(folder)]
     from .history import prepare, save
-    payload = prepare(paths)
+    crosswalk = folder / 'verified-crosswalk.csv'
+    if crosswalk.is_symlink():
+        raise ValueError('Crosswalk must be a local regular file')
+    payload = prepare(paths, crosswalk=crosswalk if crosswalk.is_file() else None)
     if payload is not None:
         out = Path(mkdtemp(prefix="Review-",dir=folder.parent))
         page = save(payload,out,standalone)
