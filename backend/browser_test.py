@@ -7,7 +7,8 @@ from playwright.sync_api import sync_playwright
 url=sys.argv[1] if len(sys.argv)>1 else "http://127.0.0.1:8080/"
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.environ.get("CHROME") or shutil.which("google-chrome"))
-    page=browser.new_page()
+    video_dir=os.environ.get('VIDEO_DIR')
+    page=browser.new_page(record_video_dir=video_dir,record_video_size={'width':1366,'height':850}) if video_dir else browser.new_page()
     page.set_default_timeout(6000)
     from pathlib import Path
     capture_dir=os.environ.get("SCREENSHOT_DIR")
@@ -173,6 +174,7 @@ with sync_playwright() as p:
             assert "verified loading link" in page.inner_text("#detail")
         assert not any(x.startswith("http") for x in requests)
     assert not errors,errors
+    page.context.close()
     browser.close()
     print("Browser workflow passed across six viewport sizes")
 
