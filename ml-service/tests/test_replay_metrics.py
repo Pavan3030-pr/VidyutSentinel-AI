@@ -12,3 +12,8 @@ class ReplayMetricsTest(unittest.TestCase):
         self.assertLess(m["ndcg"],1)
     def test_empty(self):
         self.assertIsNone(metrics([],set(),5)["recall"])
+    def test_duplicate_and_invalid_budget_rejected(self):
+        with self.assertRaises(ValueError):
+            metrics(["a","a"],{"a"},2)
+        with self.assertRaises(ValueError):
+            metrics(["a"],{"a"},0)
