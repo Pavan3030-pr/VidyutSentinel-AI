@@ -63,6 +63,14 @@ with sync_playwright() as p:
     page.fill("#s-cost","-1")
     assert "valid value" in page.inner_text("#economics")
     page.click("#restore")
+    assert "Conservative" in page.inner_text("#economicsSensitivity")
+    assert "Optimistic" in page.inner_text("#economicsSensitivity")
+    with page.expect_download() as economics_download:
+        page.click("#exportEconomics")
+    report = economics_download.value.path().read_text(encoding="utf-8")
+    assert "Three-year NPV INR" in report
+    assert "Illustrative assumptions" in report
+    assert "DEMO-" not in report
     page.keyboard.press("Escape")
     page.click("#historyView")
     assert "126 notifications" in page.inner_text("#content")
