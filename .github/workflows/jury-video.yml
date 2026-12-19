@@ -1,0 +1,30 @@
+name: Jury video
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'hosting/record_walkthrough.py'
+      - '.github/workflows/jury-video.yml'
+permissions:
+  contents: read
+jobs:
+  record:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.51.0 edge-tts==7.2.3
+      - run: python -m playwright install ffmpeg
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: python hosting/production_audit.py --repeats 3
+      - run: python hosting/record_walkthrough.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: narrated-jury-video
+          path: jury-video/VidyutSentinel-Jury.mp4
+          if-no-files-found: error
+          retention-days: 30
