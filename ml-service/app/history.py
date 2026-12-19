@@ -14,7 +14,7 @@ from sklearn.ensemble import IsolationForest
 from .baselines import rank_scores
 from .notes import mention_status
 from .rank_local import CUTOFF
-from .replay import replay
+from .replay import replay, selection_policy
 from .locked import seal
 
 def day(value):
@@ -317,9 +317,10 @@ def prepare(paths, crosswalk=None):
             right={r["asset_id"] for r in alternative[:k] if r["hybrid_score"] is not None}
             comparisons.append(dict(k=k,overlap=len(left&right),jaccard=len(left&right)/len(left|right) if left|right else None))
         sensitivity.append(dict(label=label,half_life=half,load_weight=load_weight,anomaly_weight=anomaly_weight,comparisons=comparisons))
-    payload=dict(sensitivity=sensitivity,stability=stability,forecast_window=[a.isoformat(),b.isoformat()] if windows else None,
+    folds=replay(events,cutoff,score)
+    payload=dict(model_selection=selection_policy(folds),sensitivity=sensitivity,stability=stability,forecast_window=[a.isoformat(),b.isoformat()] if windows else None,
                 data_mode="private",history_mode=True,input_issues=dict(issues),model_status=status,cutoff=cutoff.isoformat(),
-                replay=replay(events,cutoff,score),
+                replay=folds,
                 coverage_diagnostics=dict(diagnostics, candidates_total=len(ids), candidates_with_history=len(ids.intersection(events)), candidates_with_linked_load=len(loads), candidates_scored=sum(r["hybrid_score"] is not None for r in ranked)),
                 ranking=ranked,excluded_future=excluded,linked_loads=len(loads),
                 fleet_loading_keys=len(fleet),fleet_above=sum(x>1 for x in fleet.values()),
