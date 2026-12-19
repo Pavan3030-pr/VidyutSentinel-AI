@@ -40,7 +40,7 @@ with sync_playwright() as p:
     for width in (320,390,768,900,1024,1366):
         page.set_viewport_size({"width":width,"height":850})
         assert page.evaluate("document.documentElement.scrollWidth")<=width,width
-    assert "Evidence readiness" in page.inner_text("#readiness")
+    assert "evidence readiness" in page.inner_text("#readiness").lower()
     page.click("#commandCenter")
     assert "Operations command center" in page.inner_text("#content")
     page.click("#opsReview")
