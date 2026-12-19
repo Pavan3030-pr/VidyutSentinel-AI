@@ -118,7 +118,7 @@ function details(){
     ${Number.isInteger(frequency)?`<p>Selected in ${frequency} of ${data.stability.trials} top-20 load stress tests.</p>`:''}
     <hr><h3>${a.rank<=budget?'In the inspection plan':'Outside the current plan'}</h3>
     <p>${a.rank<=budget?'Review the reading and service history before dispatch.':'Current capacity covers the first '+budget+' scored units.'}</p>` }
-    ${actionChecklist(a)}<button id="return" class="secondary">Back to queue ↑</button></div>`;
+    ${evidenceVisual(a)}${actionChecklist(a)}<button id="return" class="secondary">Back to queue ↑</button></div>`;
   $('return').onclick=()=>document.querySelector('tr.chosen button')?.focus();
 }
 function popup(title,html){
@@ -271,7 +271,7 @@ function historySummary(){
 function modelIntelligence(){
   const fmt=n=>Number.isFinite(n)?(100*n).toFixed(1)+'%':'Unavailable';
   const folds=data.replay||[];
-  const labels={recent:'Recency',weighted:'Engineering',hybrid:'Hybrid AI',frequency:'Frequency',frequency_blend:'Frequency blend'};
+  const labels={recent:'Recency',weighted:'Engineering',hybrid:'Hybrid AI',frequency:'Frequency',frequency_blend:'Frequency blend',activity_rate:'Exposure-normalized activity'};
   const benchmark=folds.map(f=>`<h3>${esc(f.start)} to ${esc(f.end)}</h3><p>${f.eligible} eligible · ${f.active} repeat-notification assets</p>${f.skip_reason?'<p>'+esc(f.skip_reason)+'</p>':f.winner?'<p>Observed NDCG@20 leader: '+esc(labels[f.winner]||f.winner)+'. Exploratory result, not independent validation.</p>':''}<div class="compareGrid"><b>Method / budget</b><b>Precision / recall</b><b>NDCG</b>${Object.entries(f.benchmark||{}).flatMap(([name,items])=>items.map(m=>`<span>${esc(labels[name]||name)} · ${m.k}</span><span>${fmt(m.precision)} / ${fmt(m.recall)}</span><strong>${fmt(m.ndcg)}</strong>`)).join('')}</div>`).join('');
   const stability=(data.stability||[]).map(s=>`<span>Top ${s.k}</span><span>${s.overlap} shared</span><strong>${fmt(s.jaccard)}</strong>`).join('');
   const sensitivity=(data.sensitivity||[]).flatMap(s=>s.comparisons.map(m=>`<span>${esc(s.label)} · ${m.k}</span><span>${m.overlap} shared</span><strong>${fmt(m.jaccard)}</strong>`)).join('');
@@ -291,7 +291,7 @@ function historyDetail(a){
     <p>${a.loading_score===null?'No linked peak reading.':'Peak load '+pct(a.loading_score)+' of rating.'}</p>
     <hr><h3>${a.rank<=budget?'In the inspection plan':'Outside the current plan'}</h3><p>Review the latest work order and confirm the current condition before dispatch.</p>`}
     ${review&&a.reason_codes?.length?'<h3>Evidence gaps</h3>'+a.reason_codes.map(code=>'<p>'+esc(({NO_MATCHING_HISTORY:'No matching maintenance history',MISSING_NOTIFICATION_DATE:'Missing notification date',POST_CUTOFF_HISTORY:'History after forecast cutoff',NO_LINKED_LOADING:'No verified loading link'})[code]||code)+'</p>').join(''):''}
-    ${actionChecklist(a)}<button id="return" class="secondary">Back to queue ↑</button></div>`;
+    ${evidenceVisual(a)}${actionChecklist(a)}<button id="return" class="secondary">Back to queue ↑</button></div>`;
   $('return').onclick=()=>document.querySelector('tr.chosen button')?.focus();
 }
 
@@ -393,4 +393,24 @@ function actionChecklist(a){
   const actions=review?(data.history_mode?['Confirm the maintenance identifier against the asset register.','Obtain dated work records and a verified loading link.']:['Confirm the asset identifier.','Collect a dated peak reading and rated capacity.']):data.history_mode?['Review recent work orders and repeat notifications.','Confirm current loading and physical condition with the utility.']:['Confirm the reading and rated capacity.','Review service history and telemetry quality.'];
   if(!review)actions.push('Have a qualified engineer approve the inspection scope before dispatch.');
   return '<section class="action-checklist"><h3>Recommended next actions</h3><ol>'+actions.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol><p>Suggested review steps, not an automatic dispatch or diagnosis.</p></section>';
+}
+
+function evidenceVisual(a){
+  if(review)return '';
+  const safe=n=>Number.isFinite(n)?Math.max(0,Math.min(100,n)):0;
+  const bar=(label,value,display)=>'<div class="evidence-bar"><div><span>'+esc(label)+'</span><strong>'+esc(display)+'</strong></div><progress aria-label="'+esc(label)+'" max="100" value="'+safe(value)+'"></progress></div>';
+  const parts=a.feature_contributions;
+  let html='<section class="evidence-visual"><h3>Evidence breakdown</h3><p>Measured inputs and score components, not failure probabilities.</p>';
+  if(parts){
+    html+=bar('Maintenance contribution',parts.history_pressure,parts.history_pressure.toFixed(2)+' points');
+    html+=bar('Loading contribution',parts.loading_pressure,parts.loading_pressure.toFixed(2)+' points');
+  }else{
+    html+=bar('Engineering contribution',a.engineering_score,a.engineering_score.toFixed(2)+' points');
+  }
+  html+=bar('Anomaly adjustment',a.anomaly_bonus,a.anomaly_bonus.toFixed(2)+' points');
+  if(Number.isFinite(a.loading_score)){
+    const ratio=a.loading_score*100;
+    html+=bar('Peak load relative to rating',ratio/2,pct(a.loading_score))+'<p>Load scale: 0–200% of rated capacity; values above scale are capped visually.</p>';
+  }
+  return html+'</section>';
 }
